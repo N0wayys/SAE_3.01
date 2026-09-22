@@ -113,6 +113,10 @@
     transition: all 0.3s ease;
 }
 
+.back-to-top.is-hidden {
+    display: none;
+}
+
 .back-to-top:hover {
     background-color: #d6064f;
 }

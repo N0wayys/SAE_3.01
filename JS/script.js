@@ -11,25 +11,8 @@ document.addEventListener('DOMContentLoaded', function() {
         
         // Show/hide back to top button based on scroll position
         window.addEventListener('scroll', function() {
-            if (window.pageYOffset > 300) {
-                backToTopBtn.style.display = 'flex';
-            } else {
-                backToTopBtn.style.display = 'none';
-            }
+            backToTopBtn.classList.toggle('is-hidden', window.scrollY <= 300);
         });
     }
-    
-    // Newsletter form submission
-    const newsletterForm = footer.querySelector('.newsletter-form');
-    if (newsletterForm) {
-        newsletterForm.addEventListener('submit', function(e) {
-            e.preventDefault();
-            const email = this.querySelector('input[type="email"]').value;
-            // Add your newsletter subscription logic here
-            alert('Thank you for subscribing with: ' + email);
-            this.reset();
-        });
-    }
-    
     console.log('Footer loaded successfully');
 });
