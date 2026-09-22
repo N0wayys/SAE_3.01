@@ -50,3 +50,38 @@ document.querySelectorAll('#gen-menu > li.has-sub > a').forEach(function(a) {
     }
   });
 });
+
+// Statistiques
+function mettreAJourCercle(idCercle, valeur, maximum) {
+  const cercle = document.getElementById(idCercle);
+  if (!cercle) return;
+
+  const progression = Math.min(Math.max(valeur / maximum, 0), 1);
+  const angle = progression * 360;
+
+  cercle.style.background = `
+    conic-gradient(
+      #8b4de8 0deg ${angle}deg,
+      #d0d0d0 ${angle}deg 360deg
+    )
+  `;
+}
+
+const cercleUtilisateurs = document.getElementById("progression-utilisateurs");
+const cercleSite = document.getElementById("progression-site");
+
+if (cercleUtilisateurs) {
+  mettreAJourCercle(
+    "progression-utilisateurs",
+    Number(cercleUtilisateurs.dataset.value),
+    Number(cercleUtilisateurs.dataset.max)
+  );
+}
+
+if (cercleSite) {
+  mettreAJourCercle(
+    "progression-site",
+    Number(cercleSite.dataset.value),
+    Number(cercleSite.dataset.max)
+  );
+}

@@ -22,15 +22,51 @@
             <span></span><span></span><span></span>
         </button>
         <ul id="gen-menu">
-            <li><a href="#">Home</a></li>
-            <li><a href="#">About</a></li>
-            <li><a href="#">Contact Us</a></li>
+            <li><a href="index.html">Acceuil</a></li>
+            <li><a href="Pages/Map.html">Map</a></li>
+            <li><a href="Pages/Signalisation.html">Signialisation</a></li>
+            <li><a href="Pages/Compte.html">Compte</a></li>
         </ul>
     </nav>
 
     <!-- Main Content -->
     <main>
         <h1 class="titre">Bienvenue sur Refuge</h1>
+        <div class="conteneur">
+            <div class="carte">
+                <h2>Qui sommes-nous</h2>
+                <p>Refuge est une application de gestion des feux de forêt, développée dans un cadre académique par des étudiants de deuxième année de BUT Informatique. Le projet a pour objectif de proposer un outil permettant de suivre, gérer et visualiser les différents incidents liés aux feux de forêt.</p>
+            </div>
+
+            <div class="carte stats">
+                <h2>Statistiques</h2>
+
+                <div class="stats-container">
+
+                    <div class="stat">
+                        <div class="progression" id="progression-utilisateurs" data-value="1" data-max="10">
+                            <span id="valeur-utilisateurs">1/10</span>
+                        </div>
+                        <p>Utilisateurs actuels <!-- Temporaire : compteur limité à 10 utilisateurs --></p>
+                    </div>
+
+                    <div class="stat">
+                        <div class="progression" id="progression-site" data-value="5" data-max="100">
+                            <span id="valeur-site">5%</span>
+                        </div>
+                        <p>Progression du site</p>
+                    </div>
+
+                </div>
+            </div>
+
+            <div class="carte">
+                <h2>Documentation externe</h2>
+                <p>Lien Github <a href="https://github.com/N0wayys/SAE_3.01">ici</a></p>
+                <p>Lien Canva <a href="https://canva.link/sef9xmnz9tu5fdb">ici</a></p>
+                <p>Documentation Moodle: <a href="https://mescoursjv.u-picardie.fr/moodle/mod/resource/view.php?id=385749">ici</a></p>
+            </div>
+        </div>
     </main>
 
     <!-- Footer -->
@@ -39,7 +75,7 @@
             <div class="footer-top">
                 <div class="footer-column">
                     <h4>A propos</h4>
-                    <p>Refuge est une application de gestion des feux de foret dans le but académique crée et dirigée par des étudiants de 2 année de BUT Infromatique</p>
+                    <p>Refuge est une application de gestion des feux de forêt, réalisée dans un cadre académique par des étudiants de 2ᵉ année de BUT Informatique.</p>
                 </div>
                 <div class="footer-column">
                     <h4>Raccourcis</h4>

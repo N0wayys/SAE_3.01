@@ -10,10 +10,118 @@ body {
   flex-direction: column;
   min-height: 100vh;
   margin: 0;
+  background-color: #DCD7C9;
 }
 
 main {
   flex: 1;
+}
+
+.conteneur {
+    display: flex;
+    justify-content: center;
+    gap: 70px;
+    padding: 25px;
+    padding-top: 0px;
+}
+
+.carte {
+    width: 400px;       /* plus large */
+    height: 600px;      /* plus haute */
+
+    background-color: #A27B5C;
+    border-radius: 25px;
+
+    padding: 35px;
+    box-sizing: border-box;
+
+    color: white;
+    
+    /* texte centré */
+    text-align: center;
+}
+
+.carte h2 {
+    text-align: center;
+    margin-top: 0;
+    font-size: 25px;
+}
+
+.carte p {
+    font-size: 17px;
+}
+
+.stats-container {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 30px;
+}
+
+.stat {
+    text-align: center;
+}
+
+.cercle {
+    width: 120px;
+    height: 120px;
+
+    border: 10px solid #8b4de8;
+    border-radius: 50%;
+
+    display: flex;
+    justify-content: center;
+    align-items: center;
+
+    margin: auto;
+}
+
+.cercle span {
+    font-size: 28px;
+    font-weight: bold;
+    color: white;
+}
+
+.stat p {
+    margin-top: 10px;
+    color: white;
+}
+
+.progression {
+    width: 120px;
+    height: 120px;
+    border-radius: 50%;
+
+    display: flex;
+    justify-content: center;
+    align-items: center;
+
+    position: relative;
+
+    background: conic-gradient(
+        #8b4de8 0deg,
+        #d0d0d0 0deg
+    );
+}
+
+.progression::before {
+    content: "";
+    position: absolute;
+
+    width: 95px;
+    height: 95px;
+
+    background: #0754ad;
+    border-radius: 50%;
+}
+
+.progression span {
+    position: relative;
+    z-index: 1;
+
+    color: white;
+    font-size: 25px;
+    font-weight: bold;
 }
 
 .titre {
@@ -21,12 +129,13 @@ main {
     margin-top: 50px;
     font-family: 'Poppins', sans-serif;
     font-size: 2.5rem;
+    color: black;
 }
 
 /* Custom Footer Styles */
 
 .custom-footer {
-    background-color: #2d3748;
+    background-color: #2C3639;
     
     background-size: cover;
     background-position: center;
@@ -89,12 +198,12 @@ main {
 
 .footer-bottom {
     border-top: 1px solid rgba(255, 255, 255, 0.1);
-    padding-top: 15px;
+    padding-top: 0px;
     display: flex;
     justify-content: space-between;
     align-items: center;
     flex-wrap: wrap;
-    gap: 15px;
+    gap: 0px;
 }
 
 .copyright {
@@ -234,7 +343,7 @@ main {
 .gen-nav {
   display: flex;
   align-items: center;
-  background: linear-gradient(90deg, #233867, #273f72);
+  background: linear-gradient(90deg, #2b3738, #3F4E4F);
   min-height: 51px;
   border-radius: 0px;
   border: 0px solid #1e3a8a;
