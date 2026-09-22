@@ -1,3 +1,28 @@
+/* Main styles */
+
+html,
+body {
+  min-height: 100%;
+}
+
+body {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  margin: 0;
+}
+
+main {
+  flex: 1;
+}
+
+.titre {
+    text-align: center;
+    margin-top: 50px;
+    font-family: 'Poppins', sans-serif;
+    font-size: 2.5rem;
+}
+
 /* Custom Footer Styles */
 
 .custom-footer {
@@ -5,12 +30,13 @@
     
     background-size: cover;
     background-position: center;
-    padding: 30px 0 15px;
+    padding: 0px 0 15px;
     font-family: 'Poppins', sans-serif;
     font-size: 16px;
     color: #e2e8f0;
     font-weight: 400;
     margin: 0; /* Fix for blank space issue */
+    margin-top: auto;
 }
 
 .footer-content {
@@ -121,41 +147,6 @@
     background-color: #d6064f;
 }
 
-.newsletter-form {
-    display: flex;
-    margin-top: 10px;
-}
-
-.newsletter-form input {
-    flex: 1;
-    padding: 8px 12px;
-    border: 1px solid rgba(255, 255, 255, 0.2);
-    border-radius: 4px 0 0 4px;
-    outline: none;
-    background: rgba(255, 255, 255, 0.1);
-    color: inherit;
-}
-
-.newsletter-form button {
-    background-color: #f00557;
-    color: white;
-    border: none;
-    border-radius: 0 4px 4px 0;
-    padding: 0 15px;
-    cursor: pointer;
-}
-
-.payment-icons {
-    display: flex;
-    gap: 10px;
-    margin-top: 10px;
-}
-
-.payment-icons i {
-    font-size: 1.5rem;
-    color: rgba(255, 255, 255, 0.7);
-}
-
 /* Animation classes */
 .footer-hover-scale a:hover {
     transform: scale(1.05);
@@ -237,4 +228,175 @@
         width: 35px;
         height: 35px;
     }
+}
+
+/* NavBar */
+.gen-nav {
+  display: flex;
+  align-items: center;
+  background: linear-gradient(90deg, #233867, #273f72);
+  min-height: 51px;
+  border-radius: 0px;
+  border: 0px solid #1e3a8a;
+  box-shadow: 0 6px 18px rgba(0,0,0,.18);
+  padding: 0 16px;
+  position: relative;
+  flex-wrap: wrap;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  box-sizing: border-box;
+  
+  display: flex;
+}
+.gen-nav *, .gen-nav *::before, .gen-nav *::after {
+  box-sizing: border-box;
+}
+.gen-nav ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.gen-logo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+  margin-right: auto;
+}
+.gen-logo-text {
+  color: #ffffff;
+  font-size: 18px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.gen-hamburger {
+  display: none;
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: 8px;
+  margin-left: auto;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  flex-direction:column; gap:0;
+  
+}
+.gen-hamburger span {
+  display: block;
+  background: #ffffff;
+  transition: all .3s;
+  width:22px; height:3px; border-radius:2px; margin:2.5px 0;
+}
+
+.gen-nav > ul {
+  display: flex; justify-content:center; flex: 1;
+  flex-wrap: wrap;
+}
+.gen-nav > ul > li {
+  position: relative;
+}
+.gen-nav > ul > li > a {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 21px;
+  height: 51px;
+  color: #ffffff;
+  font-size: 14px;
+  font-weight: 500;
+  text-transform: none;
+  text-decoration: none;
+  transition: background .2s, color .2s;
+  white-space: nowrap;
+}
+.gen-nav > ul > li > a:hover,
+.gen-nav > ul > li:hover > a {
+  background: #1d4ed8;
+  color: #bfdbfe;
+}
+.gen-arrow { font-size: .7em; opacity: .8; vertical-align: middle; }
+/* Dropdown */
+.gen-nav > ul > li > ul {
+  display: none;
+  position: absolute;
+  top: 100%;
+  left: 0;
+  background: #1e3a8a;
+  min-width: 170px;
+  border-radius: 0 0 6px 6px;
+  box-shadow: 0 8px 24px rgba(0,0,0,.18);
+  z-index: 1000;
+  overflow: hidden;
+}
+.gen-nav > ul > li:hover > ul {
+  display: block;
+}
+.gen-nav > ul > li > ul > li > a {
+  display: block;
+  padding: 10px 18px;
+  color: #dbeafe;
+  font-size: 13px;
+  text-decoration: none;
+  transition: background .15s, color .15s;
+}
+.gen-nav > ul > li > ul > li > a:hover {
+  background: #1d4ed8;
+  color: #ffffff;
+}
+.gen-nav > ul > li > ul > li:last-child {
+  border-radius: 0 0 6px 6px;
+  overflow: hidden;
+}
+.gen-nav > ul > li > ul > li:last-child > a {
+  border-radius: 0 0 6px 6px;
+}
+/* Responsive */
+@media (max-width: 768px) {
+  .gen-hamburger { display: flex; margin-left: 0; }
+  .gen-nav {
+    display: flex;
+    flex-wrap: wrap;
+  }
+  .gen-logo { margin-right: auto; margin-left: 0; justify-self: unset; order: -1; }
+  .gen-nav > ul {
+    display: none;
+    position: absolute;
+    top: 100%;
+    left: 0; right: 0;
+    flex-direction: column;
+    background: linear-gradient(90deg, #233867, #273f72);
+    border-radius: 0 0 14px 14px;
+    box-shadow: 0 12px 32px rgba(0,0,0,.2);
+    z-index: 9999;
+    padding: 8px 0;
+    overflow: hidden;
+  }
+  .gen-nav > ul.open { display: flex; }
+  /* Remove nav bottom radius when dropdown is open so they flow together */
+  .gen-nav.mobile-open { border-radius: 14px 14px 0 0; }
+  .gen-nav > ul > li > a { height: auto; padding: 14px 20px; }
+  /* Reset desktop last-child rounding — not needed on mobile */
+  .gen-nav > ul > li:last-child { border-radius: 0; overflow: visible; }
+  .gen-nav > ul > li:last-child > a { border-radius: 0; }
+  .gen-nav > ul > li > ul {
+    display: none;
+    position: static;
+    box-shadow: none;
+    border-radius: 0;
+    overflow: visible;
+    background: rgba(0,0,0,.15);
+    min-width: 0;
+  }
+  .gen-nav > ul > li > ul.sub-open { display: block; }
+  .gen-nav > ul > li.has-sub > a .gen-arrow { display: inline-block; }
+  /* No rounding on submenu items in mobile */
+  .gen-nav > ul > li > ul > li:last-child { border-radius: 0; overflow: visible; }
+  .gen-nav > ul > li > ul > li:last-child > a { border-radius: 0; }
+  .gen-nav > ul > li > ul > li > a { padding: 10px 32px; }
+  /* Hamburger animates to X when open */
+  
+  .gen-nav.mobile-open .gen-hamburger span:nth-child(1) { transform: translateY(8px) rotate(45deg); }
+  .gen-nav.mobile-open .gen-hamburger span:nth-child(2) { opacity: 0; }
+  .gen-nav.mobile-open .gen-hamburger span:nth-child(3) { transform: translateY(-8px) rotate(-45deg); }
+  
 }

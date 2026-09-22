@@ -4,23 +4,42 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Refuge - Accueil</title>
+    <!-- Pour navbar et footer -->
     <link rel="stylesheet" href="CSS/style.css">
+    <!-- Pour les icones -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
 </head>
 <body>
-    <header></header>
-    <main></main>
+    <!-- NavBar -->
+    <nav class="gen-nav" id="gen-nav">
+        <div class="gen-logo">
+            <svg width="36px" height="36px" viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg" style="display:block;opacity:0.85;">
+                <rect width="40" height="40" rx="8" fill="rgba(255,255,255,0.22)"/>
+                <polygon points="20,6 24,15 34,16 27,23 29,33 20,28 11,33 13,23 6,16 16,15" fill="rgba(255,255,255,0.9)"/>
+            </svg>
+        </div>
+        <button class="gen-hamburger" id="gen-ham" aria-label="Toggle menu">
+            <span></span><span></span><span></span>
+        </button>
+        <ul id="gen-menu">
+            <li><a href="#">Home</a></li>
+            <li><a href="#">About</a></li>
+            <li><a href="#">Contact Us</a></li>
+        </ul>
+    </nav>
+
+    <!-- Main Content -->
+    <main>
+        <h1 class="titre">Bienvenue sur Refuge</h1>
+    </main>
+
+    <!-- Footer -->
     <footer class="custom-footer">
         <div class="footer-content">
             <div class="footer-top">
                 <div class="footer-column">
                     <h4>A propos</h4>
                     <p>Refuge est une application de gestion des feux de foret dans le but académique crée et dirigée par des étudiants de 2 année de BUT Infromatique</p>
-                    <div class="social-icons">
-                        <a href="#" aria-label="Instagram">
-                            <i class="fab fa-instagram"></i>
-                        </a>
-                    </div>
                 </div>
                 <div class="footer-column">
                     <h4>Raccourcis</h4>
@@ -37,10 +56,10 @@
                             <i class="fas fa-map-marker-alt"></i> IUT d’Amiens – Département Informatique
                         </li>
                         <li>
-                            <i class="fas fa-map-marker-alt"></i> Avenue des Facultés – Le Bailly
+                              Avenue des Facultés – Le Bailly
                         </li>
                         <li>
-                            <i class="fas fa-map-marker-alt"></i> 80025 Amiens Cedex 1
+                              80025 Amiens Cedex 1
                         </li>
                         <li>
                             <i class="fas fa-envelope"></i> mail
