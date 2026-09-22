@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Refuge - Compte</title>
+    <!-- Pour navbar et footer -->
+    <link rel="stylesheet" href="../CSS/style.css">
+    <!-- Pour les icones -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+</head>
+<body>
+    <!-- NavBar -->
+    <nav class="gen-nav" id="gen-nav">
+        <div class="gen-logo">
+            <svg width="36px" height="36px" viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg" style="display:block;opacity:0.85;">
+                <rect width="40" height="40" rx="8" fill="rgba(255,255,255,0.22)"/>
+                <polygon points="20,6 24,15 34,16 27,23 29,33 20,28 11,33 13,23 6,16 16,15" fill="rgba(255,255,255,0.9)"/>
+            </svg>
+        </div>
+        <button class="gen-hamburger" id="gen-ham" aria-label="Toggle menu">
+            <span></span><span></span><span></span>
+        </button>
+        <ul id="gen-menu">
+            <li><a href="../index.html">Acceuil</a></li>
+            <li><a href="Map.html">Map</a></li>
+            <li><a href="Signalisation.html">Signialisation</a></li>
+            <li><a href="NotreCompte.html">Compte</a></li>
+        </ul>
+    </nav>
+
+    <!-- Main Content -->
+    <main class="account-main">
+        <div class="account-heading">
+            <h1>Mon compte</h1>
+        </div>
+
+        <div class="account-layout">
+            <section class="account-profile-panel" aria-labelledby="profile-title">
+                <div class="account-profile-header">
+                    <div class="profile-avatar" aria-label="Photo de profil placeholder">
+                        <i class="fa-solid fa-user" aria-hidden="true"></i>
+                    </div>
+                    <div>
+                        <p class="account-eyebrow">VOTRE PROFIL</p>
+                        <h2 id="profile-title">Alex Martin</h2>
+                        <p class="profile-member">Membre depuis le 12 mars 2025</p>
+                    </div>
+                </div>
+
+                <button class="account-button account-button-primary" type="button">
+                    <i class="fa-solid fa-camera" aria-hidden="true"></i>
+                    Changer la photo
+                </button>
+                <p class="account-placeholder">Placeholder : l’import de photo sera disponible prochainement.</p>
+
+                <div class="account-stats" aria-label="Statistiques du compte">
+                    <div class="account-stat">
+                        <strong>12</strong>
+                        <span>Feux déclarés</span>
+                    </div>
+                    <div class="account-stat">
+                        <strong>1 an</strong>
+                        <span>Sur Refuge</span>
+                    </div>
+                </div>
+            </section>
+
+            <div class="account-settings">
+                <section class="account-card" aria-labelledby="email-title">
+                    <div class="account-card-title">
+                        <span class="account-icon"><i class="fa-solid fa-envelope" aria-hidden="true"></i></span>
+                        <div>
+                            <h2 id="email-title">Adresse email</h2>
+                            <p>Modifiez l’adresse associée à votre compte.</p>
+                        </div>
+                    </div>
+                    <label for="account-email">Votre email</label>
+                    <input id="account-email" type="email" value="alex.martin@exemple.fr" placeholder="Votre adresse email">
+                    <button class="account-button account-button-secondary" type="button">Enregistrer l’email</button>
+                </section>
+
+                <section class="account-card" aria-labelledby="password-title">
+                    <div class="account-card-title">
+                        <span class="account-icon"><i class="fa-solid fa-lock" aria-hidden="true"></i></span>
+                        <div>
+                            <h2 id="password-title">Mot de passe</h2>
+                            <p>Choisissez un nouveau mot de passe sécurisé.</p>
+                        </div>
+                    </div>
+                    <label for="account-password">Nouveau mot de passe</label>
+                    <input id="account-password" type="password" placeholder="Nouveau mot de passe">
+                    <button class="account-button account-button-secondary" type="button">Modifier le mot de passe</button>
+                    <p class="account-placeholder">Placeholder : ces champs ne sont pas encore connectés.</p>
+                </section>
+            </div>
+        </div>
+    </main>
+
+    <!-- Footer -->
+    <footer class="custom-footer">
+        <div class="footer-content">
+            <div class="footer-top">
+                <div class="footer-column">
+                    <h4>A propos</h4>
+                    <p>Refuge est une application de gestion des feux de forêt, réalisée dans un cadre académique par des étudiants de 2ᵉ année de BUT Informatique.</p>
+                </div>
+                <div class="footer-column">
+                    <h4>Raccourcis</h4>
+                    <ul>
+                        <li>
+                            <a href="#">Accueil</a>
+                        </li>
+                    </ul>
+                </div>
+                <div class="footer-column">
+                    <h4>Contact</h4>
+                    <ul>
+                        <li>
+                            <i class="fas fa-map-marker-alt"></i> IUT d’Amiens – Département Informatique
+                        </li>
+                        <li>
+                              Avenue des Facultés – Le Bailly
+                        </li>
+                        <li>
+                              80025 Amiens Cedex 1
+                        </li>
+                        <li>
+                            <i class="fas fa-envelope"></i> mail
+                        </li>
+                    </ul>
+                </div>
+            </div>
+            <div class="footer-bottom">
+                <div class="copyright">© 2026 Refuge. All rights reserved.</div>
+                <div class="social-container">
+                    <div class="social-icons">
+                        <a href="#" aria-label="Instagram">
+                            <i class="fab fa-instagram"></i>
+                        </a>
+                    </div>
+                </div>
+                <button class="back-to-top is-hidden" aria-label="Retour en haut">
+                    <i class="fas fa-chevron-up"></i>
+                </button>
+            </div>
+        </div>
+    </footer>
+    <script src="../JS/script.js"></script>
+</body>
+</html>
