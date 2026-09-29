@@ -188,3 +188,5 @@ var polygon = L.polygon([
     [49.87030, 2.26270], // Sud-Ouest
     [49.87240, 2.26260]  // Ouest
 ]).addTo(map);
+
+polygon.bindPopup("IUT d'Amiens - Salouël");
