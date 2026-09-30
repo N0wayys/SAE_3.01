@@ -141,7 +141,7 @@ if (currentPage === 'NotreCompte.html' && connectedAccount) {
 import { createClient } from '@supabase/supabase-js'
 
 // Initialisez Supabase avec vos clés (disponibles dans votre dashboard Supabase)
-const supabase = createClient('VOTRE_SUPABASE_URL', 'VOTRE_SUPABASE_ANON_KEY')
+const supabase = createClient('https://yozuamzdotdtggsdqycq.supabase.co', 'sb_publishable_GTvlbUaX7zWElP3Oy6vlqg_g8092Mfw')
 
 // Créez le canal pour suivre la présence
 const room = supabase.channel('online-users')
