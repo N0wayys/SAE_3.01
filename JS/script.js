@@ -138,7 +138,7 @@ if (currentPage === 'NotreCompte.html' && connectedAccount) {
 }
 
 //Connexion SupaBase
-import { createClient } from '@supabase/supabase-js'
+import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 
 // Initialisez Supabase avec vos clés (disponibles dans votre dashboard Supabase)
 const supabase = createClient('https://yozuamzdotdtggsdqycq.supabase.co', 'sb_publishable_GTvlbUaX7zWElP3Oy6vlqg_g8092Mfw')
