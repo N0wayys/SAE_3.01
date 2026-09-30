@@ -1,5 +1,5 @@
 
-    fetch("https://stats.refuge-7vi.pages.dev") // ton URL de Worker
+    fetch("https://refuge-7vi.pages.dev") // ton URL de Worker
     .then(r => r.json())
     .then(data => {
         const jours = data.data.viewer.zones[0].httpRequests1dGroups;
