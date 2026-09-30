@@ -137,6 +137,31 @@ if (currentPage === 'NotreCompte.html' && connectedAccount) {
   if (emailInput) emailInput.value = account.email;
 }
 
+//Connexion SupaBase
+import { createClient } from '@supabase/supabase-js'
 
+// Initialisez Supabase avec vos clés (disponibles dans votre dashboard Supabase)
+const supabase = createClient('VOTRE_SUPABASE_URL', 'VOTRE_SUPABASE_ANON_KEY')
 
+// Créez le canal pour suivre la présence
+const room = supabase.channel('online-users')
 
+room.on('presence', { event: 'sync' }, () => {
+  const state = room.presenceState()
+  const userCount = Object.keys(state).length
+  
+  // Met à jour dynamiquement la valeur dans votre HTML
+  const countElement = document.getElementById('valeur-utilisateurs')
+  if (countElement) {
+    countElement.textContent = userCount
+  }
+})
+
+// S'inscrire au canal et déclarer l'utilisateur comme présent
+room.subscribe(async (status) => {
+  if (status === 'SUBSCRIBED') {
+    await room.track({
+      online_at: new Date().toISOString(),
+    })
+  }
+})
