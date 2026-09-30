@@ -1,0 +1,7 @@
+name = "usercounter"
+main = "worker.js"
+compatibility_date = "2026-01-01"
+
+[[kv_namespaces]]
+binding = "MA_KV"
+id = "56055bd28f27478684e453c11412f1a1"
