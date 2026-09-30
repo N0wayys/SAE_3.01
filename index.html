@@ -38,27 +38,34 @@
                 <p>Refuge est une application de gestion des feux de forêt, développée dans un cadre académique par des étudiants de deuxième année de BUT Informatique. Le projet a pour objectif de proposer un outil permettant de suivre, gérer et visualiser les différents incindies de forêt et les reffuges accessibles aux personnes nécessitantes.</p>
             </div>
 
-            <div class="carte stats">
-                <h2>Statistiques</h2>
-
+            <section class="carte stats" aria-labelledby="titre-statistiques">
+                <h2 id="titre-statistiques">Statistiques</h2>
                 <div class="stats-container">
-
                     <div class="stat">
-                        <div class="progression" id="progression-utilisateurs" data-value="1" data-max="10">
-                            <span id="valeur-utilisateurs">1/10</span>
+                        <div class="stat-copy">
+                            <p>Feux de forêt détectés</p>
+                            <span class="stat-detail">Données de signalement indisponibles</span>
                         </div>
-                        <p>Utilisateurs actuels <!-- Temporaire : compteur limité à 10 utilisateurs --></p>
+                        <strong class="stat-value" aria-label="Donnée indisponible">—</strong>
                     </div>
 
                     <div class="stat">
-                        <div class="progression" id="progression-site" data-value="5" data-max="100">
-                            <span id="valeur-site">5%</span>
+                        <div class="stat-copy">
+                            <p>Utilisateurs actuellement connectés</p>
+                            <span class="stat-detail">Mis à jour automatiquement</span>
                         </div>
-                        <p>Progression du site</p>
+                        <strong class="stat-value" id="valeur-utilisateurs" aria-live="polite">—</strong>
                     </div>
 
+                    <div class="stat">
+                        <div class="stat-copy">
+                            <p>Comptes enregistrés</p>
+                            <span class="stat-detail">Total global non disponible</span>
+                        </div>
+                        <strong class="stat-value" aria-label="Donnée indisponible">—</strong>
+                    </div>
                 </div>
-            </div>
+            </section>
 
             <div class="carte">
                 <h2>Documentation externe</h2>

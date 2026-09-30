@@ -54,74 +54,54 @@ main {
 .stats-container {
     display: flex;
     flex-direction: column;
-    align-items: center;
-    gap: 30px;
+    gap: 14px;
+    margin-top: 28px;
 }
 
 .stat {
-    text-align: center;
-}
-
-.cercle {
-    width: 120px;
-    height: 120px;
-
-    border: 10px solid #8b4de8;
-    border-radius: 50%;
-
     display: flex;
-    justify-content: center;
     align-items: center;
-
-    margin: auto;
-}
-
-.cercle span {
-    font-size: 28px;
-    font-weight: bold;
-    color: white;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 16px 18px;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    border-radius: 12px;
+    background: rgba(255, 255, 255, 0.08);
+    text-align: left;
 }
 
 .stat p {
-    margin-top: 10px;
+    margin: 0 0 4px;
     color: white;
+    font-size: 15px;
+    font-weight: 600;
+    line-height: 1.35;
 }
 
-.progression {
-    width: 120px;
-    height: 120px;
-    border-radius: 50%;
-
-    display: flex;
-    justify-content: center;
-    align-items: center;
-
-    position: relative;
-
-    background: conic-gradient(
-        #8b4de8 0deg,
-        #d0d0d0 0deg
-    );
+.carte.stats {
+    background-color: #A27B5C;
 }
 
-.progression::before {
-    content: "";
-    position: absolute;
-
-    width: 95px;
-    height: 95px;
-
-    background: #0754ad;
-    border-radius: 50%;
+.stat-detail {
+    color: rgba(255, 255, 255, 0.62);
+    font-size: 12px;
 }
 
-.progression span {
-    position: relative;
-    z-index: 1;
-
+.stat-value {
+    flex: 0 0 auto;
     color: white;
-    font-size: 25px;
-    font-weight: bold;
+    font-size: 30px;
+    font-variant-numeric: tabular-nums;
+    line-height: 1;
+}
+
+@media (max-width: 420px) {
+    .carte.stats {
+        width: min(400px, calc(100vw - 50px));
+        height: auto;
+        min-height: 600px;
+        padding: 30px 18px;
+    }
 }
 
 .titre {
