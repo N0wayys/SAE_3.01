@@ -47,6 +47,80 @@ main {
     font-size: 25px;
 }
 
+.carte-presentation,
+.carte-ressources {
+    width: 340px;
+    height: auto;
+    min-height: 320px;
+    align-self: flex-start;
+    text-align: left;
+}
+
+.carte-presentation h2,
+.carte-ressources h2 {
+    margin-bottom: 22px;
+    padding-bottom: 14px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.25);
+    text-align: left;
+}
+
+.carte-presentation p {
+    font-size: 16px;
+    line-height: 1.65;
+}
+
+.carte-presentation p + p {
+    margin-top: 18px;
+    color: rgba(255, 255, 255, 0.78);
+    font-size: 14px;
+}
+
+.resource-link {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    margin-top: 12px;
+    padding: 15px 16px;
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    border-radius: 10px;
+    background: rgba(255, 255, 255, 0.08);
+    color: white;
+    text-align: left;
+    text-decoration: none;
+    transition: background-color 0.18s ease, transform 0.18s ease;
+}
+
+.resource-link:hover {
+    background: rgba(255, 255, 255, 0.16);
+    transform: translateY(-2px);
+}
+
+.resource-link:focus-visible {
+    outline: 2px solid white;
+    outline-offset: 3px;
+}
+
+.resource-link-copy,
+.resource-link-copy span {
+    display: block;
+}
+
+.resource-link-copy strong {
+    font-size: 15px;
+}
+
+.resource-link-copy span {
+    margin-top: 4px;
+    color: rgba(255, 255, 255, 0.72);
+    font-size: 13px;
+}
+
+.resource-link > i {
+    flex: 0 0 auto;
+    color: rgba(255, 255, 255, 0.78);
+}
+
 .carte p {
     font-size: 17px;
 }
@@ -93,6 +167,21 @@ main {
     font-size: 30px;
     font-variant-numeric: tabular-nums;
     line-height: 1;
+}
+
+@media (max-width: 768px) {
+    .conteneur {
+        flex-direction: column;
+        align-items: center;
+        gap: 24px;
+    }
+
+    .carte-presentation,
+    .carte-ressources {
+        width: min(400px, 100%);
+        min-height: 0;
+        align-self: auto;
+    }
 }
 
 @media (max-width: 420px) {
