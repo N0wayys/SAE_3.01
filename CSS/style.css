@@ -26,8 +26,8 @@ main {
 }
 
 .carte {
-    width: 400px;       /* plus large */
-    height: 600px;      /* plus haute */
+    width: 340px;
+    height: 600px;
 
     background-color: #A27B5C;
     border-radius: 25px;
@@ -49,10 +49,6 @@ main {
 
 .carte-presentation,
 .carte-ressources {
-    width: 340px;
-    height: auto;
-    min-height: 320px;
-    align-self: flex-start;
     text-align: left;
 }
 
@@ -176,19 +172,14 @@ main {
         gap: 24px;
     }
 
-    .carte-presentation,
-    .carte-ressources {
+    .carte {
         width: min(400px, 100%);
-        min-height: 0;
-        align-self: auto;
     }
 }
 
 @media (max-width: 420px) {
-    .carte.stats {
+    .carte {
         width: min(400px, calc(100vw - 50px));
-        height: auto;
-        min-height: 600px;
         padding: 30px 18px;
     }
 }
