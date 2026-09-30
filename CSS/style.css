@@ -933,6 +933,14 @@ main {
     }
 }
 
-#map {  height: 500px;
-        width: 100%;
+.page-map {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+}
+
+.page-map #map {
+    flex: 1;
+    min-height: 320px;
+    width: 100%;
 }
