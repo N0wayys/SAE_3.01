@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Refuge - Accueil</title>
+    <!-- Pour navbar et footer -->
+    <link rel="stylesheet" href="CSS/shared.css">
+    <link rel="stylesheet" href="CSS/home.css">
+    <!-- Pour les icones -->
+    <link rel="icon" type="image/png" href="IMG/logo.png">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+</head>
+<body>
+    <!-- NavBar -->
+    <nav class="gen-nav" id="gen-nav">
+        <div class="gen-logo">
+            <a href="Pages/Admin.html">
+                <img src="IMG/logo.png" width="36" height="36" alt="Logo Refuge" style="display:block;opacity:0.85;">
+            </a>
+        </div>
+        <button class="gen-hamburger" id="gen-ham" aria-label="Toggle menu">
+            <span></span><span></span><span></span>
+        </button>
+        <ul id="gen-menu">
+            <li><a href="index.html">Acceuil</a></li>
+            <li><a href="Pages/Map.html">Map</a></li>
+            <li><a href="Pages/Signalisation.html">Signialisation</a></li>
+            <li><a href="Pages/NotreCompte.html">Compte</a></li>
+        </ul>
+    </nav>
+
+    <!-- Main Content -->
+    <main>
+        <h1 class="titre">Bienvenue sur Refuge</h1>
+        <div class="conteneur">
+            <section class="carte carte-presentation" aria-labelledby="titre-presentation">
+                <h2 id="titre-presentation">Qui sommes-nous ?</h2>
+                <p>Refuge est un projet étudiant consacré aux risques liés aux feux de forêt. Il a pour objectif de faciliter le suivi des signalements et le repérage des refuges pour les personnes exposées.</p>
+                <p>Le projet est réalisé dans le cadre du BUT Informatique à l’IUT d’Amiens.</p>
+            </section>
+
+            <section class="carte stats" aria-labelledby="titre-statistiques">
+                <h2 id="titre-statistiques">Statistiques</h2>
+                <div class="stats-container">
+                    <div class="stat">
+                        <div class="stat-copy">
+                            <p>Feux de forêt détectés</p>
+                            <span class="stat-detail">Données de signalement indisponibles</span>
+                        </div>
+                        <strong class="stat-value" aria-label="Donnée indisponible">—</strong>
+                    </div>
+
+                    <div class="stat">
+                        <div class="stat-copy">
+                            <p>Utilisateurs actuellement connectés</p>
+                            <span class="stat-detail">Mis à jour automatiquement</span>
+                        </div>
+                        <strong class="stat-value" id="valeur-utilisateurs" aria-live="polite">—</strong>
+                    </div>
+
+                    <div class="stat">
+                        <div class="stat-copy">
+                            <p>Comptes enregistrés</p>
+                            <span class="stat-detail">Total global non disponible</span>
+                        </div>
+                        <strong class="stat-value" aria-label="Donnée indisponible">—</strong>
+                    </div>
+                </div>
+            </section>
+
+            <section class="carte carte-ressources" aria-labelledby="titre-ressources">
+                <h2 id="titre-ressources">Ressources du projet</h2>
+                <a class="resource-link" href="https://canva.link/sef9xmnz9tu5fdb" target="_blank" rel="noopener noreferrer">
+                    <span class="resource-link-copy">
+                        <strong>Présentation du projet</strong>
+                        <span>Consulter le support Canva</span>
+                    </span>
+                    <i class="fas fa-arrow-up-right-from-square" aria-hidden="true"></i>
+                </a>
+                <a class="resource-link" href="https://mescoursjv.u-picardie.fr/moodle/mod/resource/view.php?id=385749" target="_blank" rel="noopener noreferrer">
+                    <span class="resource-link-copy">
+                        <strong>Documentation pédagogique</strong>
+                        <span>Ouvrir la ressource Moodle</span>
+                    </span>
+                    <i class="fas fa-arrow-up-right-from-square" aria-hidden="true"></i>
+                </a>
+            </section>
+        </div>
+    </main>
+
+    <!-- Footer -->
+    <footer class="custom-footer">
+        <div class="footer-content">
+            <div class="footer-top">
+                <div class="footer-column">
+                    <h4>A propos</h4>
+                    <p>Refuge est une application de gestion des feux de forêt, réalisée dans un cadre académique par des étudiants de 2ᵉ année de BUT Informatique.</p>
+                </div>
+                <div class="footer-column">
+                    <h4>Raccourcis</h4>
+                    <ul>
+                        <li>
+                            <a href="#">Accueil</a>
+                        </li>
+                    </ul>
+                </div>
+                <div class="footer-column">
+                    <h4>Contact</h4>
+                    <ul>
+                        <li>
+                            <i class="fas fa-map-marker-alt"></i> IUT d’Amiens – Département Informatique
+                        </li>
+                        <li>
+                              Avenue des Facultés – Le Bailly
+                        </li>
+                        <li>
+                              80025 Amiens Cedex 1
+                        </li>
+                        <li>
+                            <i class="fas fa-envelope"></i> mail
+                        </li>
+                    </ul>
+                </div>
+            </div>
+            <div class="footer-bottom">
+                <div class="copyright">© 2026 Refuge. All rights reserved.</div>
+                <div class="social-container">
+                    <div class="social-icons">
+                        <a href="#" aria-label="Instagram">
+                            <i class="fab fa-instagram"></i>
+                        </a>
+                    </div>
+                </div>
+                <button class="back-to-top is-hidden" aria-label="Retour en haut">
+                    <i class="fas fa-chevron-up"></i>
+                </button>
+            </div>
+        </div>
+    </footer>
+    <script src="JS/script.js"></script>
+    <script src="JS/usercounter.js"></script>
+</body>
+</html>
