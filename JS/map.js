@@ -1,17 +1,14 @@
 // Map
-// Initialize the map and set its view to the specified coordinates and zoom level
-const map = L.map('map').setView([49.872407, 2.263799], 16)
+// Initialisation de la carte avec Leaflet et MapLibre GL
+const map = L.map('map').setView([49.872407, 2.263799], 13);
 
-//L.maplibreGL({
-//    style: 'https://data.lfmaps.fr/styles/liberty',
-//}).addTo(map)
-
-L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-    maxZoom: 19,
-    attribution: '&copy; OpenStreetMap contributors'
+// Ajout du fond de carte OpenStreetMap
+L.maplibreGL({
+    style: 'https://data.lfmaps.fr/styles/liberty',
 }).addTo(map);
 
-// Add a marker to the map at the specified coordinates with a popup
+
+// Test polygon = IUT d'Amiens - Salouël
 var polygon = L.polygon([
     [49.87290, 2.26300], // Nord-Ouest
     [49.87320, 2.26520], // Nord-Est
@@ -83,5 +80,69 @@ async function chargerCentres() {
         */
 }
 
+async function chargerIncendies() {
+
+    const { data, error } = await supabaseClient
+        .schema("sae")
+        .rpc("get_incendies");
+
+    if (error) {
+        console.error("Erreur lors du chargement des incendies :", error);
+        return;
+    }
+
+    console.log("Incendies récupérés :", data);
+
+    data.forEach(incendie => {
+
+        console.log("Incendie :", incendie.id);
+        console.log("Latitude :", incendie.latitude);
+        console.log("Longitude :", incendie.longitude);
+        console.log("Gravité :", incendie.niveau_gravite);
+        console.log("Statut :", incendie.statut_incendie);
+
+        if (incendie.latitude == null || incendie.longitude == null) {
+            console.error("Coordonnées manquantes pour l'incendie :", incendie.id);
+            return;
+        }
+
+        L.circleMarker([
+            incendie.latitude,
+            incendie.longitude
+        ], {
+            radius: 10,
+            color: 'red'
+        })
+        .addTo(map)
+        .bindPopup(`
+            <strong>Incendie n°${incendie.id}</strong><br>
+            Gravité : ${incendie.niveau_gravite}<br>
+            Statut : ${incendie.statut_incendie}
+        `);
+    });
+}
+
+chargerIncendies();
 chargerCentres();
+
+// Afficher la position de l'utilisateur
+map.locate({
+    setView: false,
+    enableHighAccuracy: true
+});
+
+map.on('locationfound', function (e) {
+
+    L.circleMarker(e.latlng, {
+        radius: 8,
+        color: 'green',
+    })
+    .addTo(map)
+    .bindPopup("Vous êtes ici");
+
+});
+
+map.on('locationerror', function (e) {
+    console.log("Position de l'utilisateur indisponible :", e.message);
+});
 
