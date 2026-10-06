@@ -9,3 +9,159 @@
     min-height: 320px;
     width: 100%;
 }
+
+.position-utilisateur {
+    width: 18px;
+    height: 18px;
+    background-color: #0066ff;
+    border: 3px solid white;
+    border-radius: 50%;
+    position: relative;
+    box-shadow: 0 0 5px rgba(0, 0, 0, 0.5);
+}
+
+.position-utilisateur::before {
+    content: "";
+    position: absolute;
+    width: 18px;
+    height: 18px;
+    top: -3px;
+    left: -3px;
+    border: 3px solid #0066ff;
+    border-radius: 50%;
+    animation: ping-utilisateur 2s infinite;
+}
+
+@keyframes ping-utilisateur {
+    0% {
+        transform: scale(1);
+        opacity: 0.8;
+    }
+
+    70% {
+        transform: scale(3);
+        opacity: 0;
+    }
+
+    100% {
+        transform: scale(3);
+        opacity: 0;
+    }
+}
+
+/* ============================= */
+/* Popup des incendies            */
+/* ============================= */
+
+.popup-incendie .leaflet-popup-content-wrapper {
+    border-radius: 12px;
+}
+
+.popup-incendie .leaflet-popup-content {
+    margin: 14px 16px;
+    min-width: 220px;
+}
+
+.popup-incendie-contenu {
+    font-family: Arial, sans-serif;
+}
+
+.popup-incendie-titre {
+    font-size: 17px;
+    font-weight: bold;
+    margin-bottom: 8px;
+}
+
+.popup-incendie-commune {
+    font-size: 15px;
+    font-weight: bold;
+    margin-bottom: 12px;
+}
+
+.popup-incendie-infos {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+}
+
+.popup-info {
+    display: flex;
+    justify-content: space-between;
+    gap: 15px;
+    font-size: 13px;
+}
+
+.popup-info span {
+    color: #666;
+}
+
+.popup-info strong {
+    text-align: right;
+}
+
+/* Couleurs de gravité */
+
+.gravite-faible {
+    color: green;
+}
+
+.gravite-moyen {
+    color: orange;
+}
+
+.gravite-élevé {
+    color: red;
+}
+
+.gravite-critique {
+    color: darkred;
+}
+
+/* ============================= */
+/* Popup des centres              */
+/* ============================= */
+
+.popup-centre .leaflet-popup-content-wrapper {
+    border-radius: 12px;
+}
+
+.popup-centre .leaflet-popup-content {
+    margin: 14px 16px;
+    min-width: 240px;
+}
+
+.popup-centre-contenu {
+    font-family: Arial, sans-serif;
+}
+
+.popup-centre-titre {
+    font-size: 17px;
+    font-weight: bold;
+    margin-bottom: 8px;
+}
+
+.popup-centre-adresse {
+    font-size: 14px;
+    margin-bottom: 12px;
+}
+
+.popup-centre-infos {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+}
+
+.popup-centre .popup-info {
+    display: flex;
+    justify-content: space-between;
+    gap: 15px;
+    font-size: 13px;
+}
+
+.popup-centre .popup-info span {
+    color: #666;
+}
+
+.popup-centre .popup-info strong {
+    text-align: right;
+}
