@@ -103,6 +103,7 @@ async function chargerCentres() {
         console.log("Latitude :", centre.latitude);
         console.log("Longitude :", centre.longitude);
 
+
         // Vérification des coordonnées
         if (
             centre.latitude == null ||
@@ -252,18 +253,35 @@ async function chargerCentres() {
 
 
         // ----------------------------------------------------
+        // ICÔNE DU CENTRE
+        // ----------------------------------------------------
+
+        // On utilise un emoji 🏠 pour représenter le centre.
+        // La couleur dépend du nombre de places disponibles.
+        const iconeCentre = L.divIcon({
+            className: '',
+            html: `
+                <div
+                    class="icone-centre"
+                    style="color: ${couleur};"
+                >
+                    🏠
+                </div>
+            `,
+            iconSize: [35, 35],
+            iconAnchor: [17, 17]
+        });
+
+
+        // ----------------------------------------------------
         // MARQUEUR DU CENTRE
         // ----------------------------------------------------
 
-        const marqueurCentre = L.circleMarker([
+        const marqueurCentre = L.marker([
             centre.latitude,
             centre.longitude
         ], {
-            radius: 10,
-            color: couleur,
-            fillColor: couleur,
-            fillOpacity: 1,
-            weight: 2
+            icon: iconeCentre
         })
         .bindPopup(popupCentre, {
             className: 'popup-centre'
@@ -378,7 +396,9 @@ async function chargerIncendies() {
 
                     <div class="popup-info">
                         <span>Gravité</span>
-                        <strong class="gravite-${incendie.niveau_gravite.toLowerCase()}">
+                        <strong
+                            class="gravite-${incendie.niveau_gravite.toLowerCase()}"
+                        >
                             ${incendie.niveau_gravite}
                         </strong>
                     </div>
@@ -424,6 +444,8 @@ async function chargerIncendies() {
         // ZONE DE L'INCENDIE
         // ----------------------------------------------------
 
+        // Le cercle reste présent pour représenter
+        // la zone approximative de l'incendie.
         L.circle([
             incendie.latitude,
             incendie.longitude
@@ -441,17 +463,35 @@ async function chargerIncendies() {
 
 
         // ----------------------------------------------------
-        // POINT CENTRAL DE L'INCENDIE
+        // ICÔNE DE L'INCENDIE
         // ----------------------------------------------------
 
-        L.circleMarker([
+        // Le 🔥 permet de repérer immédiatement l'incendie
+        // sur la carte.
+        const iconeIncendie = L.divIcon({
+            className: '',
+            html: `
+                <div
+                    class="icone-incendie"
+                    style="color: ${couleur};"
+                >
+                    🔥
+                </div>
+            `,
+            iconSize: [40, 40],
+            iconAnchor: [20, 20]
+        });
+
+
+        // ----------------------------------------------------
+        // MARQUEUR CENTRAL DE L'INCENDIE
+        // ----------------------------------------------------
+
+        L.marker([
             incendie.latitude,
             incendie.longitude
         ], {
-            radius: 8,
-            color: couleur,
-            fillColor: couleur,
-            fillOpacity: 1
+            icon: iconeIncendie
         })
         .addTo(map)
         .bindPopup(popupIncendie, {
