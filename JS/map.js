@@ -9,11 +9,16 @@ const map = L.map('map').setView([49.872407, 2.263799], 13);
 // Elle sera renseignée lorsque la géolocalisation sera trouvée.
 let positionUtilisateur = null;
 
+// Marqueur représentant la position de l'utilisateur.
+let marqueurUtilisateur = null;
+
 
 // Groupe contenant tous les marqueurs des centres.
 // Cela permet de les supprimer facilement puis de les recréer
 // lorsque la position de l'utilisateur est connue.
 const centresLayer = L.layerGroup().addTo(map);
+// Groupe contenant les marqueurs et les zones des incendies.
+const incendiesLayer = L.layerGroup().addTo(map);
 
 
 // ============================================================
@@ -52,13 +57,37 @@ polygon.bindPopup("IUT d'Amiens - Salouël");
 
 // Création du client Supabase.
 // La clé utilisée est la clé publique (publishable).
+const SUPABASE_URL = "https://yozuamzdotdtggsdqycq.supabase.co";
+
+const SUPABASE_PUBLISHABLE_KEY =
+    "sb_publishable_GTvlbUaX7zWElP3Oy6vlqg_g8092Mfw";
+
 const supabaseClient = window.supabase.createClient(
-    SUPABASE_URL = "https://yozuamzdotdtggsdqycq.supabase.co",
-    SUPABASE_PUBLISHABLE_KEY = "sb_publishable_GTvlbUaX7zWElP3Oy6vlqg_g8092Mfw",
+    SUPABASE_URL,
+    SUPABASE_PUBLISHABLE_KEY
 );
 
 console.log("Client Supabase créé :", supabaseClient);
 
+// ============================================================
+// SÉCURISATION DU HTML
+// ============================================================
+
+function echapperHTML(texte) {
+
+    return String(texte ?? "").replace(/[&<>"']/g, caractere => {
+
+        const caracteresHTML = {
+            "&": "&amp;",
+            "<": "&lt;",
+            ">": "&gt;",
+            '"': "&quot;",
+            "'": "&#39;"
+        };
+
+        return caracteresHTML[caractere];
+    });
+}
 
 // ============================================================
 // CHARGEMENT DES CENTRES D'HÉBERGEMENT
@@ -69,7 +98,7 @@ async function chargerCentres() {
     // Récupération des centres depuis Supabase
     const { data, error } = await supabaseClient
         .schema("sae")
-        .rpc("get_centres");
+        .rpc("get_shelters");
 
     // Gestion des erreurs
     if (error) {
@@ -99,7 +128,7 @@ async function chargerCentres() {
 
     data.forEach(centre => {
 
-        console.log("Centre :", centre.nom_centre);
+        console.log("Centre :", centre.name);
         console.log("Latitude :", centre.latitude);
         console.log("Longitude :", centre.longitude);
 
@@ -111,7 +140,7 @@ async function chargerCentres() {
         ) {
             console.error(
                 "Coordonnées manquantes pour :",
-                centre.nom_centre
+                centre.name
             );
             return;
         }
@@ -124,14 +153,14 @@ async function chargerCentres() {
         let couleur;
 
         // Centre complet
-        if (centre.capacite_restante <= 0) {
+        if (centre.available_capacity <= 0) {
             couleur = "red";
         }
 
         // 20 % ou moins de places disponibles
         else if (
-            centre.capacite_restante <=
-            centre.capacite_maximale * 0.2
+            centre.available_capacity <=
+            centre.max_capacity * 0.2
         ) {
             couleur = "orange";
         }
@@ -181,11 +210,11 @@ async function chargerCentres() {
             <div class="popup-centre-contenu">
 
                 <div class="popup-centre-titre">
-                    🏠 ${centre.nom_centre}
+                    🏠 ${centre.name}
                 </div>
 
                 <div class="popup-centre-adresse">
-                    📍 ${centre.adresse}
+                    📍 ${centre.address ?? "Adresse indisponible"}
                 </div>
 
                 <div class="popup-centre-infos">
@@ -198,51 +227,55 @@ async function chargerCentres() {
                     <div class="popup-info">
                         <span>Places disponibles</span>
                         <strong>
-                            ${centre.capacite_restante}
+                            ${centre.available_capacity ?? 0}
                             /
-                            ${centre.capacite_maximale}
+                            ${centre.max_capacity ?? 0}
                         </strong>
                     </div>
 
                     <div class="popup-info">
                         <span>État</span>
-                        <strong>${centre.etat}</strong>
+                        <strong>${centre.status ?? "Inconnu"}</strong>
                     </div>
 
                     <div class="popup-info">
                         <span>♿ PMR</span>
                         <strong>
-                            ${centre.accessibilite_pmr ? "Oui" : "Non"}
+                            ${centre.is_wheelchair_accessible ? "Oui" : "Non"}
                         </strong>
                     </div>
 
                     <div class="popup-info">
                         <span>🐶 Animaux</span>
                         <strong>
-                            ${centre.acceuil_animaux ? "Oui" : "Non"}
+                            ${centre.accepts_pets ? "Oui" : "Non"}
                         </strong>
                     </div>
 
                     <div class="popup-info">
                         <span>🚿 Sanitaires</span>
                         <strong>
-                            ${centre.sanitaires ? "Oui" : "Non"}
+                            ${centre.has_restrooms ? "Oui" : "Non"}
                         </strong>
                     </div>
 
                     <div class="popup-info">
                         <span>🍽️ Restauration</span>
                         <strong>
-                            ${centre.restauration ? "Oui" : "Non"}
+                            ${centre.has_food_service ? "Oui" : "Non"}
                         </strong>
                     </div>
 
                     <div class="popup-info">
                         <span>🕐 Actualisation</span>
                         <strong>
-                            ${new Date(
-                                centre.derniere_actualisation
-                            ).toLocaleString('fr-FR')}
+                            ${
+                                centre.updated_at
+                                    ? new Date(
+                                        centre.updated_at
+                                    ).toLocaleString("fr-FR")
+                                    : "Non renseignée"
+                            }
                         </strong>
                     </div>
 
@@ -259,7 +292,7 @@ async function chargerCentres() {
         // On utilise un emoji 🏠 pour représenter le centre.
         // La couleur dépend du nombre de places disponibles.
         const iconeCentre = L.divIcon({
-            className: '',
+            className: "",
             html: `
                 <div
                     class="icone-centre"
@@ -284,7 +317,7 @@ async function chargerCentres() {
             icon: iconeCentre
         })
         .bindPopup(popupCentre, {
-            className: 'popup-centre'
+            className: "popup-centre"
         });
 
 
@@ -293,8 +326,6 @@ async function chargerCentres() {
 
     });
 }
-
-
 // ============================================================
 // CHARGEMENT DES INCENDIES
 // ============================================================
@@ -304,7 +335,7 @@ async function chargerIncendies() {
     // Récupération des incendies depuis Supabase
     const { data, error } = await supabaseClient
         .schema("sae")
-        .rpc("get_incendies");
+        .rpc("get_fires");
 
     // Gestion des erreurs
     if (error) {
@@ -318,24 +349,39 @@ async function chargerIncendies() {
     console.log("Incendies récupérés :", data);
 
 
-    // Parcours des incendies
+    // --------------------------------------------------------
+    // NETTOYAGE DES ANCIENS MARQUEURS ET DES ZONES
+    // --------------------------------------------------------
+
+    // On supprime les anciens éléments avant de les recréer.
+    incendiesLayer.clearLayers();
+
+
+    // --------------------------------------------------------
+    // PARCOURS DES INCENDIES
+    // --------------------------------------------------------
+
     data.forEach(incendie => {
 
         console.log("Incendie :", incendie.id);
         console.log("Latitude :", incendie.latitude);
         console.log("Longitude :", incendie.longitude);
-        console.log("Gravité :", incendie.niveau_gravite);
-        console.log("Statut :", incendie.statut_incendie);
-        console.log("Commune :", incendie.nom_commune);
+        console.log("Gravité :", incendie.severity);
+        console.log("Statut :", incendie.status);
+        console.log("Commune :", incendie.municipality_name);
 
 
         // Vérification des coordonnées
         if (
             incendie.latitude == null ||
-            incendie.longitude == null
+            incendie.longitude == null ||
+            !Number.isFinite(Number(incendie.latitude)) ||
+            !Number.isFinite(Number(incendie.longitude)) ||
+            Math.abs(Number(incendie.latitude)) > 90 ||
+            Math.abs(Number(incendie.longitude)) > 180
         ) {
             console.error(
-                "Coordonnées manquantes pour l'incendie :",
+                "Coordonnées invalides pour l'incendie :",
                 incendie.id
             );
             return;
@@ -349,7 +395,11 @@ async function chargerIncendies() {
         let couleur;
         let rayon;
 
-        switch (incendie.niveau_gravite.toLowerCase()) {
+        const gravite = String(
+            incendie.severity ?? ""
+        ).trim().toLowerCase();
+
+        switch (gravite) {
 
             case "faible":
                 couleur = "green";
@@ -362,6 +412,7 @@ async function chargerIncendies() {
                 break;
 
             case "élevé":
+            case "eleve":
                 couleur = "red";
                 rayon = 2000;
                 break;
@@ -377,6 +428,66 @@ async function chargerIncendies() {
         }
 
 
+        // Si un rayon est renseigné dans Supabase,
+        // il remplace le rayon défini selon la gravité.
+        const rayonPersonnalise = Number(incendie.radius_meters);
+
+        if (
+            incendie.radius_meters != null &&
+            Number.isFinite(rayonPersonnalise) &&
+            rayonPersonnalise > 0
+        ) {
+            rayon = rayonPersonnalise;
+        }
+
+
+        // ----------------------------------------------------
+        // PRÉPARATION DES DONNÉES POUR LE POPUP
+        // ----------------------------------------------------
+
+        // Les données textuelles sont échappées avant
+        // leur insertion dans le HTML.
+        const idSecurise = echapperHTML(incendie.id);
+
+        const communeSecurisee = echapperHTML(
+            incendie.municipality_name ?? "Commune inconnue"
+        );
+
+        const graviteSecurisee = echapperHTML(
+            incendie.severity ?? "Inconnue"
+        );
+
+        const statutSecurise = echapperHTML(
+            incendie.status ?? "Inconnu"
+        );
+
+
+        // Préparation de la date de début
+        let dateDebut = "Non renseigné";
+
+        if (incendie.started_at) {
+
+            const date = new Date(incendie.started_at);
+
+            if (!Number.isNaN(date.getTime())) {
+                dateDebut = date.toLocaleString("fr-FR");
+            }
+        }
+
+
+        // Préparation de la date de fin
+        let dateFin = "";
+
+        if (incendie.ended_at) {
+
+            const date = new Date(incendie.ended_at);
+
+            if (!Number.isNaN(date.getTime())) {
+                dateFin = date.toLocaleString("fr-FR");
+            }
+        }
+
+
         // ----------------------------------------------------
         // POPUP DE L'INCENDIE
         // ----------------------------------------------------
@@ -385,53 +496,41 @@ async function chargerIncendies() {
             <div class="popup-incendie-contenu">
 
                 <div class="popup-incendie-titre">
-                    🔥 Incendie n°${incendie.id}
+                    🔥 Incendie n°${idSecurise}
                 </div>
 
                 <div class="popup-incendie-commune">
-                    📍 ${incendie.nom_commune}
+                    📍 ${communeSecurisee}
                 </div>
 
                 <div class="popup-incendie-infos">
 
                     <div class="popup-info">
                         <span>Gravité</span>
-                        <strong
-                            class="gravite-${incendie.niveau_gravite.toLowerCase()}"
-                        >
-                            ${incendie.niveau_gravite}
+                        <strong class="gravite-${echapperHTML(gravite)}">
+                            ${graviteSecurisee}
                         </strong>
                     </div>
 
                     <div class="popup-info">
                         <span>Statut</span>
-                        <strong>
-                            ${incendie.statut_incendie}
-                        </strong>
+                        <strong>${statutSecurise}</strong>
                     </div>
 
                     <div class="popup-info">
                         <span>Début</span>
-                        <strong>
-                            ${new Date(
-                                incendie.date_depart_incendie
-                            ).toLocaleString('fr-FR')}
-                        </strong>
+                        <strong>${echapperHTML(dateDebut)}</strong>
                     </div>
 
                     ${
-                        incendie.date_fin_incendie
+                        dateFin
                         ? `
                             <div class="popup-info">
                                 <span>Fin</span>
-                                <strong>
-                                    ${new Date(
-                                        incendie.date_fin_incendie
-                                    ).toLocaleString('fr-FR')}
-                                </strong>
+                                <strong>${echapperHTML(dateFin)}</strong>
                             </div>
                         `
-                        : ''
+                        : ""
                     }
 
                 </div>
@@ -444,11 +543,9 @@ async function chargerIncendies() {
         // ZONE DE L'INCENDIE
         // ----------------------------------------------------
 
-        // Le cercle reste présent pour représenter
-        // la zone approximative de l'incendie.
-        L.circle([
-            incendie.latitude,
-            incendie.longitude
+        const zoneIncendie = L.circle([
+            Number(incendie.latitude),
+            Number(incendie.longitude)
         ], {
             radius: rayon,
             color: couleur,
@@ -456,20 +553,20 @@ async function chargerIncendies() {
             fillOpacity: 0.25,
             weight: 2
         })
-        .addTo(map)
         .bindPopup(popupIncendie, {
-            className: 'popup-incendie'
+            className: "popup-incendie"
         });
+
+        // Ajout dans le groupe dédié aux incendies
+        incendiesLayer.addLayer(zoneIncendie);
 
 
         // ----------------------------------------------------
         // ICÔNE DE L'INCENDIE
         // ----------------------------------------------------
 
-        // Le 🔥 permet de repérer immédiatement l'incendie
-        // sur la carte.
         const iconeIncendie = L.divIcon({
-            className: '',
+            className: "",
             html: `
                 <div
                     class="icone-incendie"
@@ -487,16 +584,18 @@ async function chargerIncendies() {
         // MARQUEUR CENTRAL DE L'INCENDIE
         // ----------------------------------------------------
 
-        L.marker([
-            incendie.latitude,
-            incendie.longitude
+        const marqueurIncendie = L.marker([
+            Number(incendie.latitude),
+            Number(incendie.longitude)
         ], {
             icon: iconeIncendie
         })
-        .addTo(map)
         .bindPopup(popupIncendie, {
-            className: 'popup-incendie'
+            className: "popup-incendie"
         });
+
+        // Ajout dans le même groupe
+        incendiesLayer.addLayer(marqueurIncendie);
 
     });
 }
@@ -532,27 +631,33 @@ map.on('locationfound', function (e) {
     // MARQUEUR DE POSITION
     // --------------------------------------------------------
 
-    const marqueurUtilisateur = L.marker(e.latlng, {
-        icon: L.divIcon({
-            className: '',
-            html: '<div class="position-utilisateur"></div>',
-            iconSize: [24, 24],
-            iconAnchor: [12, 12]
-        })
-    }).addTo(map);
+    // Création du marqueur s'il n'existe pas encore.
+    if (marqueurUtilisateur === null) {
 
-    marqueurUtilisateur.bindPopup("Vous êtes ici");
+        marqueurUtilisateur = L.marker(e.latlng, {
+            icon: L.divIcon({
+                className: '',
+                html: '<div class="position-utilisateur"></div>',
+                iconSize: [24, 24],
+                iconAnchor: [12, 12]
+            })
+        }).addTo(map);
+
+        marqueurUtilisateur.bindPopup("Vous êtes ici");
+
+    } else {
+
+        // Mise à jour de la position du marqueur existant.
+        marqueurUtilisateur.setLatLng(e.latlng);
+
+    }
 
 
     // --------------------------------------------------------
     // MISE À JOUR DES CENTRES
     // --------------------------------------------------------
 
-    // On recharge les centres maintenant que nous connaissons
-    // la position de l'utilisateur.
-    //
-    // chargerCentres() commence par vider centresLayer,
-    // donc aucun doublon ne sera créé.
+    // On recharge les centres pour recalculer les distances.
     chargerCentres();
 
 });
