@@ -102,7 +102,7 @@ if (currentPage === 'CompteConnexion.html' && loginButton) {
   });
 }
 
-// Pour aller vers la page d'inscription depuis la page de connexion
+// 1. Sur la page de connexion : clic sur "Inscription" (qui est le bouton secondaire) pour aller vers la page d'inscription
 const registrationLink = document.querySelector('.btn-secondary');
 if (currentPage === 'CompteConnexion.html' && registrationLink) {
   registrationLink.addEventListener('click', function(e) {
@@ -111,9 +111,12 @@ if (currentPage === 'CompteConnexion.html' && registrationLink) {
   });
 }
 
-const registrationButton = document.querySelector('.btn-row .btn-secondary');
+// 2. Sur la page d'inscription : clic sur le bouton de VALIDATION (qui est le bouton principal .btn-primary)
+const registrationButton = document.querySelector('.btn-row .btn-primary');
 if (currentPage === 'CompteInscription.html' && registrationButton) {
-  registrationButton.addEventListener('click', function() {
+  registrationButton.addEventListener('click', function(e) {
+    e.preventDefault(); // Empêche le rechargement si le bouton est dans un formulaire
+
     const username = document.getElementById('username').value.trim();
     const email = document.getElementById('email').value.trim();
     const password = document.getElementById('password').value;
