@@ -1,10 +1,4 @@
-const ACCOUNT_STORAGE_KEY = 'refugeAccount';
 const SESSION_STORAGE_KEY = 'refugeSession';
-
-function getStoredAccount() {
-  const account = localStorage.getItem(ACCOUNT_STORAGE_KEY);
-  return account ? JSON.parse(account) : null;
-}
 
 function getConnectedAccount() {
   const session = localStorage.getItem(SESSION_STORAGE_KEY);
@@ -19,8 +13,13 @@ function redirectToAccountPage(event) {
     : `${accountPage}CompteConnexion.html`;
 }
 
+// --- Initialisation de Supabase (Doit être en premier pour être accessible partout) ---
+import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
+
+const supabase = createClient('https://yozuamzdotdtggsdqycq.supabase.co', 'sb_publishable_GTvlbUaX7zWElP3Oy6vlqg_g8092Mfw')
+
 // Global DOMContentLoaded pour s'assurer que tout le HTML est chargé
-document.addEventListener('DOMContentLoaded', function() {
+document.addEventListener('DOMContentLoaded', async function() {
     
     // --- Footer ---
     const footer = document.querySelector('.custom-footer');
@@ -38,18 +37,21 @@ document.addEventListener('DOMContentLoaded', function() {
 
     // --- Gestion des pages et authentification ---
     const currentPage = window.location.pathname.split('/').pop().toLowerCase();
-    const connectedAccount = getConnectedAccount();
+    
+    // Vérifier la session active Supabase
+    const { data: { session } } = await supabase.auth.getSession();
+    const currentUser = session ? session.user : null;
 
     // Sécurité : Si on est sur NotreCompte mais non connecté
-    if (currentPage.includes('notrecompte') && !connectedAccount) {
+    if (currentPage.includes('notrecompte') && !currentUser) {
       window.location.href = 'CompteConnexion.html';
       return;
     }
 
-    // 1. Connexion sur CompteConnexion.html
+    // 1. Connexion sur CompteConnexion.html avec Supabase Auth
     const loginButton = document.querySelector('.btn-primary');
     if (currentPage.includes('compteconnexion') && loginButton) {
-      loginButton.addEventListener('click', function(e) {
+      loginButton.addEventListener('click', async function(e) {
         e.preventDefault(); 
 
         const usernameInput = document.getElementById('username');
@@ -60,17 +62,23 @@ document.addEventListener('DOMContentLoaded', function() {
           return;
         }
 
-        const username = usernameInput.value.trim();
+        const emailOrUsername = usernameInput.value.trim();
         const password = passwordInput.value;
-        const account = getStoredAccount();
 
-        // Vérification des identifiants
-        if (!account || account.username !== username || account.password !== password) {
-          alert('Identifiant ou mot de passe incorrect.');
+        // Note : Supabase demande un email par défaut. Si l'utilisateur tape un pseudo, 
+        // assurez-vous qu'il tape son email, ou gérez un champ email. 
+        // (Si votre champ s'appelle "Identifiant" mais prend un email, écrivez l'email).
+        const { data, error } = await supabase.auth.signInWithPassword({
+          email: emailOrUsername, // ou un email associé
+          password: password,
+        });
+
+        if (error) {
+          alert('Identifiant ou mot de passe incorrect : ' + error.message);
           return;
         }
 
-        localStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify({ username: account.username }));
+        localStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify({ email: data.user.email }));
         window.location.href = 'NotreCompte.html';
       });
     }
@@ -84,10 +92,10 @@ document.addEventListener('DOMContentLoaded', function() {
       });
     }
 
-    // 3. Validation de l'inscription sur CompteInscription.html
+    // 3. Validation de l'inscription sur CompteInscription.html avec Supabase Auth
     const registrationButton = document.querySelector('.btn-row .btn-primary') || document.querySelector('.btn-primary');
     if (currentPage.includes('compteinscription') && registrationButton) {
-      registrationButton.addEventListener('click', function(e) {
+      registrationButton.addEventListener('click', async function(e) {
         e.preventDefault();
 
         const usernameInput = document.getElementById('username');
@@ -110,29 +118,46 @@ document.addEventListener('DOMContentLoaded', function() {
           return;
         }
 
-        localStorage.setItem(ACCOUNT_STORAGE_KEY, JSON.stringify({ username, email, password }));
-        localStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify({ username }));
+        // Inscription dans Supabase Auth
+        const { data, error } = await supabase.auth.signUp({
+          email: email,
+          password: password,
+          options: {
+            data: {
+              username: username // Stocke le pseudo dans les métadonnées utilisateur de Supabase
+            }
+          }
+        });
+
+        if (error) {
+          alert("Erreur lors de l'inscription : " + error.message);
+          return;
+        }
+
+        localStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify({ email: email, username: username }));
         window.location.href = 'NotreCompte.html';
       });
     }
 
     // 4. Affichage du profil et gestion de l'avatar via Supabase Storage sur NotreCompte.html
-    if (currentPage.includes('notrecompte') && connectedAccount) {
-      const account = getStoredAccount();
+    if (currentPage.includes('notrecompte') && currentUser) {
       const profileName = document.getElementById('profile-title');
       const emailInput = document.getElementById('account-email');
 
-      if (profileName && account) profileName.textContent = account.username;
-      if (emailInput && account) emailInput.value = account.email;
+      // Récupérer le pseudo depuis les métadonnées de Supabase si disponible
+      const username = currentUser.user_metadata?.username || currentUser.email;
+      if (profileName) profileName.textContent = username;
+      if (emailInput) emailInput.value = currentUser.email;
 
       // --- Gestion de la photo de profil avec Supabase Storage ---
       const btnChangeAvatar = document.getElementById('btn-change-avatar');
       const avatarInput = document.getElementById('avatar-input');
       const avatarContainer = document.getElementById('profile-avatar-container');
 
-      // Charger la photo si elle existe déjà dans le compte
-      if (account && account.avatarUrl && avatarContainer) {
-        avatarContainer.innerHTML = `<img src="${account.avatarUrl}" alt="Avatar" style="width:100%; height:100%; object-fit:cover; border-radius:50%;">`;
+      // Charger l'avatar depuis les métadonnées Supabase s'il existe
+      const avatarUrl = currentUser.user_metadata?.avatar_url;
+      if (avatarUrl && avatarContainer) {
+        avatarContainer.innerHTML = `<img src="${avatarUrl}" alt="Avatar" style="width:100%; height:100%; object-fit:cover; border-radius:50%;">`;
       }
 
       if (btnChangeAvatar && avatarInput && avatarContainer) {
@@ -145,37 +170,35 @@ document.addEventListener('DOMContentLoaded', function() {
           if (!file) return;
 
           try {
-            // Créer un nom de fichier unique
             const fileExt = file.name.split('.').pop();
-            const fileName = `${account.username}-${Date.now()}.${fileExt}`;
+            const fileName = `${currentUser.id}-${Date.now()}.${fileExt}`;
             const filePath = `${fileName}`;
 
-            // 1. Upload du fichier dans le bucket "avatars" de Supabase
-            const { data, error } = await supabase.storage
+            // 1. Upload du fichier dans le bucket "avatars"
+            const { error: uploadError } = await supabase.storage
               .from('avatars')
-              .upload(filePath, file);
+              .upload(filePath, file, { upsert: true });
 
-            if (error) {
-              throw error;
-            }
+            if (uploadError) throw uploadError;
 
-            // 2. Récupérer l'URL publique de l'image
+            // 2. Récupérer l'URL publique
             const { data: publicURLData } = supabase.storage
               .from('avatars')
               .getPublicUrl(filePath);
 
-            const avatarUrl = publicURLData.publicUrl;
+            const newAvatarUrl = publicURLData.publicUrl;
 
-            // 3. Afficher l'image immédiatement dans le rond de profil
-            avatarContainer.innerHTML = `<img src="${avatarUrl}" alt="Avatar" style="width:100%; height:100%; object-fit:cover; border-radius:50%;">`;
+            // 3. Mettre à jour les métadonnées de l'utilisateur dans Supabase Auth
+            const { error: updateError } = await supabase.auth.updateUser({
+              data: { avatar_url: newAvatarUrl }
+            });
 
-            // 4. Sauvegarder l'URL dans le localStorage du compte
-            if (account) {
-              account.avatarUrl = avatarUrl;
-              localStorage.setItem(ACCOUNT_STORAGE_KEY, JSON.stringify(account));
-            }
+            if (updateError) throw updateError;
 
-            alert('Photo de profil mise à jour et enregistrée sur Supabase !');
+            // 4. Afficher l'image immédiatement
+            avatarContainer.innerHTML = `<img src="${newAvatarUrl}" alt="Avatar" style="width:100%; height:100%; object-fit:cover; border-radius:50%;">`;
+
+            alert('Photo de profil mise à jour avec succès sur Supabase !');
 
           } catch (error) {
             console.error("Erreur lors de l'upload de l'avatar :", error.message);
@@ -222,10 +245,7 @@ document.querySelectorAll('#gen-menu > li.has-sub > a').forEach(function(a) {
   });
 });
 
-// --- Connexion Supabase ---
-import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
-
-const supabase = createClient('https://yozuamzdotdtggsdqycq.supabase.co', 'sb_publishable_GTvlbUaX7zWElP3Oy6vlqg_g8092Mfw')
+// --- Canal de présence en temps réel Supabase ---
 const room = supabase.channel('online-users')
 
 room.on('presence', { event: 'sync' }, () => {
