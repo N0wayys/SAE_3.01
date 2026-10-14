@@ -7,6 +7,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   // 1. Récupérer les demandes avec le statut 'pending'
   const { data: demandes, error } = await supabase
+    .schema('sae')
     .from('pending_submissions')
     .select('*')
     .eq('status', 'pending')

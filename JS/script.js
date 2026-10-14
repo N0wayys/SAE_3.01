@@ -245,7 +245,7 @@ document.addEventListener('DOMContentLoaded', async function() {
             }
 
             // Enregistrement dans la table de modération "pending_submissions"
-            const { error } = await supabase.from('pending_submissions').insert([{
+            const { error } = await supabase.schema('sae').from('pending_submissions').insert([{
               user_id: currentUser.id,
               type: 'feu',
               payload: {
@@ -307,7 +307,7 @@ document.addEventListener('DOMContentLoaded', async function() {
               photoUrl = publicURLData.publicUrl;
             }
 
-            const { error } = await supabase.from('pending_submissions').insert([{
+            const { error } = await supabase.schema('sae').from('pending_submissions').insert([{
               user_id: currentUser.id,
               type: 'refuge',
               payload: {
