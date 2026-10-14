@@ -65,11 +65,8 @@ document.addEventListener('DOMContentLoaded', async function() {
         const emailOrUsername = usernameInput.value.trim();
         const password = passwordInput.value;
 
-        // Note : Supabase demande un email par défaut. Si l'utilisateur tape un pseudo, 
-        // assurez-vous qu'il tape son email, ou gérez un champ email. 
-        // (Si votre champ s'appelle "Identifiant" mais prend un email, écrivez l'email).
         const { data, error } = await supabase.auth.signInWithPassword({
-          email: emailOrUsername, // ou un email associé
+          email: emailOrUsername,
           password: password,
         });
 
@@ -124,7 +121,7 @@ document.addEventListener('DOMContentLoaded', async function() {
           password: password,
           options: {
             data: {
-              username: username // Stocke le pseudo dans les métadonnées utilisateur de Supabase
+              username: username
             }
           }
         });
@@ -144,17 +141,15 @@ document.addEventListener('DOMContentLoaded', async function() {
       const profileName = document.getElementById('profile-title');
       const emailInput = document.getElementById('account-email');
 
-      // Récupérer le pseudo depuis les métadonnées de Supabase si disponible
       const username = currentUser.user_metadata?.username || currentUser.email;
       if (profileName) profileName.textContent = username;
       if (emailInput) emailInput.value = currentUser.email;
 
-      // --- Gestion de la photo de profil avec Supabase Storage ---
+      // --- Gestion de la photo de profil avec Supabase Storage (Mise à jour / Écrasement) ---
       const btnChangeAvatar = document.getElementById('btn-change-avatar');
       const avatarInput = document.getElementById('avatar-input');
       const avatarContainer = document.getElementById('profile-avatar-container');
 
-      // Charger l'avatar depuis les métadonnées Supabase s'il existe
       const avatarUrl = currentUser.user_metadata?.avatar_url;
       if (avatarUrl && avatarContainer) {
         avatarContainer.innerHTML = `<img src="${avatarUrl}" alt="Avatar" style="width:100%; height:100%; object-fit:cover; border-radius:50%;">`;
@@ -171,10 +166,10 @@ document.addEventListener('DOMContentLoaded', async function() {
 
           try {
             const fileExt = file.name.split('.').pop();
-            const fileName = `${currentUser.id}-${Date.now()}.${fileExt}`;
-            const filePath = `${fileName}`;
+            // Nom de fichier unique par utilisateur pour qu'il s'écrase automatiquement
+            const filePath = `${currentUser.id}-avatar.${fileExt}`;
 
-            // 1. Upload du fichier dans le bucket "avatars"
+            // 1. Upload avec { upsert: true } pour remplacer l'ancienne photo
             const { error: uploadError } = await supabase.storage
               .from('avatars')
               .upload(filePath, file, { upsert: true });
@@ -186,7 +181,8 @@ document.addEventListener('DOMContentLoaded', async function() {
               .from('avatars')
               .getPublicUrl(filePath);
 
-            const newAvatarUrl = publicURLData.publicUrl;
+            // Ajout d'un paramètre temporel pour éviter le cache du navigateur
+            const newAvatarUrl = `${publicURLData.publicUrl}?t=${Date.now()}`;
 
             // 3. Mettre à jour les métadonnées de l'utilisateur dans Supabase Auth
             const { error: updateError } = await supabase.auth.updateUser({
