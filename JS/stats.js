@@ -20,16 +20,14 @@ fetch("https://stats.mainnemare-n.workers.dev/")
     groupes.forEach(groupe => {
       // Calcul des totaux
       totalVisites += groupe.sum.visits || 0;
-      totalPageViews += groupe.count || 0; // count correspond généralement aux Page views
+      totalPageViews += groupe.count || 0;
 
-      // Récupération des métriques de performance (vérifiez les noms exacts dans votre console)
-      // Souvent, Cloudflare les place dans 'groupe.avg'
-      if (groupe.avg) {
-        sumLoadTime += groupe.avg.pageLoadTime || groupe.avg.sampleInterval || 0;
-        sumLCP += groupe.avg.largestContentfulPaint || 0;
-        // Selon l'ancienneté de l'API, INP peut s'appeler interactionToNextPaint ou firstInputDelay
-        sumINP += groupe.avg.interactionToNextPaint || groupe.avg.firstInputDelay || 0; 
-        sumCLS += groupe.avg.cumulativeLayoutShift || 0;
+      // Nouvelle lecture avec l'objet "quantiles" (médiane P50)
+      if (groupe.quantiles) {
+        sumLoadTime += groupe.quantiles.pageLoadTimeP50 || 0;
+        sumLCP += groupe.quantiles.largestContentfulPaintP50 || 0;
+        sumINP += groupe.quantiles.firstInputDelayP50 || 0; // ou interactionToNextPaintP50
+        sumCLS += groupe.quantiles.cumulativeLayoutShiftP50 || 0;
         validGroupsCount++;
       }
     });
