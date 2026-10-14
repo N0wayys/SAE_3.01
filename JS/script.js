@@ -22,17 +22,6 @@ function redirectToAccountPage(event) {
 // Global DOMContentLoaded pour s'assurer que tout le HTML est chargé
 document.addEventListener('DOMContentLoaded', function() {
     
-    // Back to top functionality
-    const backToTopBtn = footer.querySelector('.back-to-top');
-    if (backToTopBtn) {
-        backToTopBtn.addEventListener('click', function() {
-            window.scrollTo({ top: 0, behavior: 'smooth' });
-        });
-        
-        // Show/hide back to top button based on scroll position
-        window.addEventListener('scroll', function() {
-            backToTopBtn.classList.toggle('is-hidden', window.scrollY <= 300);
-        });
     // --- Footer ---
     const footer = document.querySelector('.custom-footer');
     if (footer) {
