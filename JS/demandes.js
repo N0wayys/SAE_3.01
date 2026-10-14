@@ -5,7 +5,7 @@ const supabase = createClient('https://yozuamzdotdtggsdqycq.supabase.co', 'sb_pu
 document.addEventListener('DOMContentLoaded', async () => {
   const container = document.getElementById('demandes-container');
 
-  // 1. Récupérer les demandes avec le statut 'pending'
+  // 1. Récupérer les demandes avec le statut 'pending' dans le schéma 'sae'
   const { data: demandes, error } = await supabase
     .schema('sae')
     .from('pending_submissions')
@@ -19,7 +19,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   }
 
   if (!demandes || demandes.length === 0) {
-    container.innerHTML = `<p style="color: #666; font-style: italic;">Aucune demande en attente pour le moment.</p>`;
+    container.innerHTML = `<p style="color: #666; font-style: italic;">Aucune demande en attente pour le moment (ou accès restreint par les politiques RLS).</p>`;
     return;
   }
 
@@ -96,7 +96,9 @@ async function gererDemande(id, nouveauStatut) {
   const actionTexte = nouveauStatut === 'approved' ? 'accepter' : 'refuser';
   if (!confirm(`Voulez-vous vraiment ${actionTexte} cette demande ?`)) return;
 
+  // IMPORTANT : Bien rajouter .schema('sae') ici aussi pour l'update
   const { error } = await supabase
+    .schema('sae')
     .from('pending_submissions')
     .update({ status: nouveauStatut })
     .eq('id', id);
