@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Refuge - Signalisation</title>
+    <title>Refuge - Signalisation & Refuges</title>
     <!-- Pour navbar et footer -->
     <link rel="stylesheet" href="../CSS/shared.css">
     <!-- Pour les icones -->
@@ -28,7 +28,106 @@
     </nav>
 
     <!-- Main Content -->
-    <main>
+    <main class="signalisation-main" style="padding: 40px 20px; max-width: 800px; margin: 0 auto;">
+        
+        <!-- Annonce / Avertissement de connexion -->
+        <div id="auth-alert" style="background: #fff3cd; border: 1px solid #ffeeba; color: #856404; padding: 15px; border-radius: 8px; margin-bottom: 25px; text-align: center; font-weight: 500;">
+            <i class="fa-solid fa-triangle-exclamation" style="margin-right: 8px;"></i>
+            Attention : Vous devez être <a href="CompteConnexion.html" style="color: #856404; text-decoration: underline; font-weight: bold;">connecté à votre compte</a> pour soumettre une signalisation ou enregistrer un refuge.
+        </div>
+
+        <div class="account-heading" style="margin-bottom: 25px; text-align: center;">
+            <h1>Espace de Signalisation & Déclaration</h1>
+            <p style="color: #666; margin-top: 5px;">Choisissez le type de déclaration que vous souhaitez effectuer.</p>
+        </div>
+
+        <!-- Boutons de sélection du mode (Feu vs Refuge) -->
+        <div class="form-toggle-container" style="display: flex; gap: 10px; margin-bottom: 25px;">
+            <button type="button" id="btn-tab-feu" class="tab-btn active" onclick="switchForm('feu')" style="flex: 1; padding: 12px; background: #e63946; color: white; border: none; border-radius: 6px; font-weight: bold; cursor: pointer; transition: 0.2s;">
+                <i class="fa-solid fa-fire"></i> Signaler un feu / incident
+            </button>
+            <button type="button" id="btn-tab-refuge" class="tab-btn" onclick="switchForm('refuge')" style="flex: 1; padding: 12px; background: #f1f1f1; color: #333; border: none; border-radius: 6px; font-weight: bold; cursor: pointer; transition: 0.2s;">
+                <i class="fa-solid fa-house-chimney"></i> Déclarer un refuge
+            </button>
+        </div>
+
+        <!-- FORMULAIRE 1 : SIGNALEMENT DE FEU / INCIDENT -->
+        <form id="form-feu" class="signalement-form-container account-card" style="background: #fff; padding: 30px; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.05);">
+            <h2 style="font-size: 1.25rem; margin-bottom: 20px; color: #e63946;"><i class="fa-solid fa-triangle-exclamation"></i> Alerte Feu / Incident</h2>
+            
+            <div style="margin-bottom: 20px;">
+                <label for="type-incident" style="display: block; font-weight: 600; margin-bottom: 8px;">Type d'alerte</label>
+                <select id="type-incident" required style="width: 100%; padding: 12px; border: 1px solid #ddd; border-radius: 6px; font-size: 1rem;">
+                    <option value="" disabled selected>Choisissez le type d'incident</option>
+                    <option value="feu_foret">Départ de feu / Incendie de forêt</option>
+                    <option value="fumeee_suspecte">Fumée suspecte repérée</option>
+                    <option value="deces_degradation">Dégradation / Autre danger</option>
+                </select>
+            </div>
+
+            <div style="margin-bottom: 20px;">
+                <label for="niveau-urgence" style="display: block; font-weight: 600; margin-bottom: 8px;">Niveau d'urgence</label>
+                <select id="niveau-urgence" required style="width: 100%; padding: 12px; border: 1px solid #ddd; border-radius: 6px; font-size: 1rem;">
+                    <option value="faible">Faible (Fumée légère / Isolé)</option>
+                    <option value="moyen">Moyen (Flammes visibles / En progression)</option>
+                    <option value="eleve">Élevé (Grand incendie / Proche habitations)</option>
+                </select>
+            </div>
+
+            <div style="margin-bottom: 20px;">
+                <label for="description-incident" style="display: block; font-weight: 600; margin-bottom: 8px;">Description et repères</label>
+                <textarea id="description-incident" rows="4" placeholder="Décrivez l'emplacement précis, les environs..." required style="width: 100%; padding: 12px; border: 1px solid #ddd; border-radius: 6px; font-size: 1rem; resize: vertical;"></textarea>
+            </div>
+
+            <div style="margin-bottom: 25px;">
+                <label for="photo-incident" style="display: block; font-weight: 600; margin-bottom: 8px;">Photo de l'incident (Optionnel)</label>
+                <input type="file" id="photo-incident" accept="image/*" style="width: 100%; padding: 10px; border: 1px dashed #ccc; border-radius: 6px; background: #fafafa;">
+            </div>
+
+            <button type="submit" style="width: 100%; padding: 14px; background: #e63946; color: white; border: none; border-radius: 6px; font-size: 1rem; font-weight: bold; cursor: pointer;">
+                Envoyer le signalement d'incident
+            </button>
+        </form>
+
+        <!-- FORMULAIRE 2 : DÉCLARATION DE REFUGE -->
+        <form id="form-refuge" class="signalement-form-container account-card" style="display: none; background: #fff; padding: 30px; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.05);">
+            <h2 style="font-size: 1.25rem; margin-bottom: 20px; color: #2a9d8f;"><i class="fa-solid fa-house-chimney"></i> Enregistrer un Refuge</h2>
+            
+            <div style="margin-bottom: 20px;">
+                <label for="nom-refuge" style="display: block; font-weight: 600; margin-bottom: 8px;">Nom du refuge</label>
+                <input type="text" id="nom-refuge" placeholder="Ex: Cabane forestière du bois..." required style="width: 100%; padding: 12px; border: 1px solid #ddd; border-radius: 6px; font-size: 1rem;">
+            </div>
+
+            <div style="margin-bottom: 20px;">
+                <label for="lieu-refuge" style="display: block; font-weight: 600; margin-bottom: 8px;">Lieu / Localisation</label>
+                <input type="text" id="lieu-refuge" placeholder="Coordonnées GPS ou description du lieu" required style="width: 100%; padding: 12px; border: 1px solid #ddd; border-radius: 6px; font-size: 1rem;">
+            </div>
+
+            <div style="display: flex; gap: 15px; margin-bottom: 20px;">
+                <div style="flex: 1;">
+                    <label for="envergure-refuge" style="display: block; font-weight: 600; margin-bottom: 8px;">Envergure / Taille</label>
+                    <input type="text" id="envergure-refuge" placeholder="Ex: Petit / Grand / 50m²" required style="width: 100%; padding: 12px; border: 1px solid #ddd; border-radius: 6px; font-size: 1rem;">
+                </div>
+                <div style="flex: 1;">
+                    <label for="places-refuge" style="display: block; font-weight: 600; margin-bottom: 8px;">Places disponibles</label>
+                    <input type="number" id="places-refuge" placeholder="Ex: 10" min="1" required style="width: 100%; padding: 12px; border: 1px solid #ddd; border-radius: 6px; font-size: 1rem;">
+                </div>
+            </div>
+
+            <div style="margin-bottom: 20px;">
+                <label for="description-refuge" style="display: block; font-weight: 600; margin-bottom: 8px;">Description / Équipements</label>
+                <textarea id="description-refuge" rows="3" placeholder="Présence d'eau, points d'ancrage, état général..." required style="width: 100%; padding: 12px; border: 1px solid #ddd; border-radius: 6px; font-size: 1rem; resize: vertical;"></textarea>
+            </div>
+
+            <div style="margin-bottom: 25px;">
+                <label for="photo-refuge" style="display: block; font-weight: 600; margin-bottom: 8px;">Photo du refuge</label>
+                <input type="file" id="photo-refuge" accept="image/*" required style="width: 100%; padding: 10px; border: 1px dashed #ccc; border-radius: 6px; background: #fafafa;">
+            </div>
+
+            <button type="submit" style="width: 100%; padding: 14px; background: #2a9d8f; color: white; border: none; border-radius: 6px; font-size: 1rem; font-weight: bold; cursor: pointer;">
+                Enregistrer le refuge
+            </button>
+        </form>
     </main>
 
     <!-- Footer -->
@@ -42,26 +141,16 @@
                 <div class="footer-column">
                     <h4>Raccourcis</h4>
                     <ul>
-                        <li>
-                            <a href="#">Accueil</a>
-                        </li>
+                        <li><a href="../index.html">Accueil</a></li>
                     </ul>
                 </div>
                 <div class="footer-column">
                     <h4>Contact</h4>
                     <ul>
-                        <li>
-                            <i class="fas fa-map-marker-alt"></i> IUT d’Amiens – Département Informatique
-                        </li>
-                        <li>
-                              Avenue des Facultés – Le Bailly
-                        </li>
-                        <li>
-                              80025 Amiens Cedex 1
-                        </li>
-                        <li>
-                            <i class="fas fa-envelope"></i> mail
-                        </li>
+                        <li><i class="fas fa-marker-alt"></i> IUT d’Amiens – Département Informatique</li>
+                        <li>Avenue des Facultés – Le Bailly</li>
+                        <li>80025 Amiens Cedex 1</li>
+                        <li><i class="fas fa-envelope"></i> mail</li>
                     </ul>
                 </div>
             </div>
@@ -69,9 +158,7 @@
                 <div class="copyright">© 2026 Refuge. All rights reserved.</div>
                 <div class="social-container">
                     <div class="social-icons">
-                        <a href="#" aria-label="Instagram">
-                            <i class="fab fa-instagram"></i>
-                        </a>
+                        <a href="#" aria-label="Instagram"><i class="fab fa-instagram"></i></a>
                     </div>
                 </div>
                 <button class="back-to-top is-hidden" aria-label="Retour en haut">
@@ -80,6 +167,9 @@
             </div>
         </div>
     </footer>
+
+    <!-- Script pour basculer entre les formulaires -->
+    <script src="../JS/declaration.js"></script>
     <script type="module" src="../JS/script.js"></script>
 </body>
 </html>
