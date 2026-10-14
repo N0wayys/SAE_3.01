@@ -102,14 +102,16 @@ if (currentPage === 'CompteConnexion.html' && loginButton) {
   });
 }
 
+// Pour aller vers la page d'inscription depuis la page de connexion
 const registrationLink = document.querySelector('.btn-secondary');
 if (currentPage === 'CompteConnexion.html' && registrationLink) {
-  registrationLink.addEventListener('click', function() {
+  registrationLink.addEventListener('click', function(e) {
+    e.preventDefault();
     window.location.href = 'CompteInscription.html';
   });
 }
 
-const registrationButton = document.querySelector('.row-btn .btn-primary');
+const registrationButton = document.querySelector('.btn-row .btn-secondary');
 if (currentPage === 'CompteInscription.html' && registrationButton) {
   registrationButton.addEventListener('click', function() {
     const username = document.getElementById('username').value.trim();
