@@ -29,24 +29,30 @@
     </nav>
 
     <!-- Main Content -->
+   <!-- Main Content -->
     <main>
         <section class="login-container">
             <h2>Connexion</h2>
 
-            <div class="form-group-username">
-                <label class="input" for="username">Identifiant</label>
-                <input type="text" id="username" placeholder="Votre identifiant">
-            </div>
+            <!-- On ajoute une balise form -->
+            <form id="login-form">
+                <div class="form-group-username">
+                    <label class="input" for="username">Identifiant</label>
+                    <input type="text" id="username" placeholder="Votre identifiant" required>
+                </div>
 
-            <div class="form-group">
-                <label for="password">Mot de passe</label>
-                <input type="password" id="password" placeholder="Votre mot de passe">
-            </div>
+                <div class="form-group">
+                    <label for="password">Mot de passe</label>
+                    <input type="password" id="password" placeholder="Votre mot de passe" required>
+                </div>
 
-            <div class="btn-row">
-                <button class="btn-primary">Connexion</button>
-                <button class="btn-secondary">Inscription</button>
-            </div>
+                <div class="btn-row">
+                    <!-- Le bouton connexion devient explicitement un type submit -->
+                    <button type="submit" class="btn-primary">Connexion</button>
+                    <!-- Le bouton inscription devient un type button pour ne pas soumettre le formulaire -->
+                    <button type="button" class="btn-secondary" id="btn-to-register">Inscription</button>
+                </div>
+            </form>
         </section>
     </main>
 

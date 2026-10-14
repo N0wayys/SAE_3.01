@@ -19,9 +19,8 @@ function redirectToAccountPage(event) {
     : `${accountPage}CompteConnexion.html`;
 }
 
-// Footer
+// Global DOMContentLoaded pour s'assurer que tout le HTML est chargé
 document.addEventListener('DOMContentLoaded', function() {
-    const footer = document.querySelector('.custom-footer');
     
     // Back to top functionality
     const backToTopBtn = footer.querySelector('.back-to-top');
@@ -34,11 +33,91 @@ document.addEventListener('DOMContentLoaded', function() {
         window.addEventListener('scroll', function() {
             backToTopBtn.classList.toggle('is-hidden', window.scrollY <= 300);
         });
+    // --- Footer ---
+    const footer = document.querySelector('.custom-footer');
+    if (footer) {
+        const backToTopBtn = footer.querySelector('.back-to-top');
+        if (backToTopBtn) {
+            backToTopBtn.addEventListener('click', function() {
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            });
+            window.addEventListener('scroll', function() {
+                backToTopBtn.classList.toggle('is-hidden', window.scrollY <= 300);
+            });
+        }
+        console.log('Footer loaded successfully');
     }
-    console.log('Footer loaded successfully');
+
+    // --- Logique des pages d'authentification ---
+    const currentPage = window.location.pathname.split('/').pop();
+    const connectedAccount = getConnectedAccount();
+
+    if (currentPage === 'NotreCompte.html' && !connectedAccount) {
+      window.location.href = 'CompteConnexion.html';
+    }
+
+    // 1. Connexion sur CompteConnexion.html (en écoutant le clic sur le bouton .btn-primary)
+    const loginButton = document.querySelector('.btn-primary');
+    if (currentPage === 'CompteConnexion.html' && loginButton) {
+      loginButton.addEventListener('click', function(e) {
+        e.preventDefault(); // Empêche un rechargement intempestif si dans un formulaire
+        const username = document.getElementById('username').value.trim();
+        const password = document.getElementById('password').value;
+        const account = getStoredAccount();
+
+        if (!account || account.username !== username || account.password !== password) {
+          alert('Identifiant ou mot de passe incorrect.');
+          return;
+        }
+
+        localStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify({ username: account.username }));
+        window.location.href = 'NotreCompte.html';
+      });
+    }
+
+    // 2. Redirection vers l'inscription depuis CompteConnexion.html
+    const registrationLink = document.querySelector('.btn-secondary');
+    if (currentPage === 'CompteConnexion.html' && registrationLink) {
+      registrationLink.addEventListener('click', function(e) {
+        e.preventDefault();
+        window.location.href = 'CompteInscription.html';
+      });
+    }
+
+    // 3. Validation de l'inscription sur CompteInscription.html
+    const registrationButton = document.querySelector('.btn-row .btn-primary');
+    if (currentPage === 'CompteInscription.html' && registrationButton) {
+      registrationButton.addEventListener('click', function(e) {
+        e.preventDefault();
+
+        const username = document.getElementById('username').value.trim();
+        const email = document.getElementById('email').value.trim();
+        const password = document.getElementById('password').value;
+        const passwordConfirmation = document.getElementById('password-confirmation').value;
+
+        if (!username || !email || !password || password !== passwordConfirmation) {
+          alert('Veuillez remplir tous les champs et confirmer le même mot de passe.');
+          return;
+        }
+
+        localStorage.setItem(ACCOUNT_STORAGE_KEY, JSON.stringify({ username, email, password }));
+        localStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify({ username }));
+        window.location.href = 'NotreCompte.html';
+      });
+    }
+
+    // 4. Affichage du profil sur NotreCompte.html
+    if (currentPage === 'NotreCompte.html' && connectedAccount) {
+      const account = getStoredAccount();
+      const profileName = document.getElementById('profile-title');
+      const emailInput = document.getElementById('account-email');
+
+      if (profileName && account) profileName.textContent = account.username;
+      if (emailInput && account) emailInput.value = account.email;
+    }
 });
 
-// NavBar
+// NavBar (reste en dehors car géré globalement sur toutes les pages)
 const hamburger = document.getElementById('gen-ham');
 const navigation = document.getElementById('gen-nav');
 const menu = document.getElementById('gen-menu');
@@ -47,15 +126,13 @@ document.querySelectorAll('a[href$="NotreCompte.html"]').forEach(function(accoun
   accountLink.addEventListener('click', redirectToAccountPage);
 });
 
-// Mobile menu toggle
 if (hamburger && navigation && menu) {
-hamburger.addEventListener('click', function() {
-  var isOpen = menu.classList.toggle('open');
-  navigation.classList.toggle('mobile-open', isOpen);
-});
+  hamburger.addEventListener('click', function() {
+    var isOpen = menu.classList.toggle('open');
+    navigation.classList.toggle('mobile-open', isOpen);
+  });
 }
  
-// Close menu when clicking outside
 document.addEventListener('click', function(e) {
   if (navigation && menu && !navigation.contains(e.target) && menu.classList.contains('open')) {
     menu.classList.remove('open');
@@ -63,10 +140,8 @@ document.addEventListener('click', function(e) {
   }
 });
 
-// Mobile collapsed submenu toggle
 document.querySelectorAll('#gen-menu > li.has-sub > a').forEach(function(a) {
   a.addEventListener('click', function(e) {
-    // Only intercept on mobile (hamburger visible)
     var ham = document.getElementById('gen-ham');
     if (ham && getComputedStyle(ham).display !== 'none') {
       e.preventDefault();
@@ -78,91 +153,21 @@ document.querySelectorAll('#gen-menu > li.has-sub > a').forEach(function(a) {
   });
 });
 
-const currentPage = window.location.pathname.split('/').pop();
-const connectedAccount = getConnectedAccount();
-
-if (currentPage === 'NotreCompte.html' && !connectedAccount) {
-  window.location.href = 'CompteConnexion.html';
-}
-
-const loginButton = document.querySelector('.btn-primary');
-if (currentPage === 'CompteConnexion.html' && loginButton) {
-  loginButton.addEventListener('click', function() {
-    const username = document.getElementById('username').value.trim();
-    const password = document.getElementById('password').value;
-    const account = getStoredAccount();
-
-    if (!account || account.username !== username || account.password !== password) {
-      alert('Identifiant ou mot de passe incorrect.');
-      return;
-    }
-
-    localStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify({ username: account.username }));
-    window.location.href = 'NotreCompte.html';
-  });
-}
-
-// 1. Sur la page de connexion : clic sur "Inscription" (qui est le bouton secondaire) pour aller vers la page d'inscription
-const registrationLink = document.querySelector('.btn-secondary');
-if (currentPage === 'CompteConnexion.html' && registrationLink) {
-  registrationLink.addEventListener('click', function(e) {
-    e.preventDefault();
-    window.location.href = 'CompteInscription.html';
-  });
-}
-
-// 2. Sur la page d'inscription : clic sur le bouton de VALIDATION (qui est le bouton principal .btn-primary)
-const registrationButton = document.querySelector('.btn-row .btn-primary');
-if (currentPage === 'CompteInscription.html' && registrationButton) {
-  registrationButton.addEventListener('click', function(e) {
-    e.preventDefault(); // Empêche le rechargement si le bouton est dans un formulaire
-
-    const username = document.getElementById('username').value.trim();
-    const email = document.getElementById('email').value.trim();
-    const password = document.getElementById('password').value;
-    const passwordConfirmation = document.getElementById('password-confirmation').value;
-
-    if (!username || !email || !password || password !== passwordConfirmation) {
-      alert('Veuillez remplir tous les champs et confirmer le même mot de passe.');
-      return;
-    }
-
-    localStorage.setItem(ACCOUNT_STORAGE_KEY, JSON.stringify({ username, email, password }));
-    localStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify({ username }));
-    window.location.href = 'NotreCompte.html';
-  });
-}
-
-if (currentPage === 'NotreCompte.html' && connectedAccount) {
-  const account = getStoredAccount();
-  const profileName = document.getElementById('profile-title');
-  const emailInput = document.getElementById('account-email');
-
-  if (profileName) profileName.textContent = account.username;
-  if (emailInput) emailInput.value = account.email;
-}
-
-//Connexion SupaBase
+// Connexion Supabase (gardée telle quelle à la fin)
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 
-// Initialisez Supabase avec vos clés (disponibles dans votre dashboard Supabase)
 const supabase = createClient('https://yozuamzdotdtggsdqycq.supabase.co', 'sb_publishable_GTvlbUaX7zWElP3Oy6vlqg_g8092Mfw')
-
-// Créez le canal pour suivre la présence
 const room = supabase.channel('online-users')
 
 room.on('presence', { event: 'sync' }, () => {
   const state = room.presenceState()
   const userCount = Object.keys(state).length
-  
-  // Met à jour dynamiquement la valeur dans votre HTML
   const countElement = document.getElementById('valeur-utilisateurs')
   if (countElement) {
     countElement.textContent = userCount
   }
 })
 
-// S'inscrire au canal et déclarer l'utilisateur comme présent
 room.subscribe(async (status) => {
   if (status === 'SUBSCRIBED') {
     await room.track({
