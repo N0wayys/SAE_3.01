@@ -13,8 +13,8 @@ fetch("https://stats.mainnemare-n.workers.dev/")
 
     document.getElementById("stats").innerHTML = `
       <div style="font-family: sans-serif; background: #111; color: #fff; padding: 20px; border-radius: 8px; width: max-content;">
-        <p><strong>Page views :</strong> ${totalPageViews}</p>
-        <p><strong>Visits :</strong> ${totalVisites}</p>
+        <p><strong>Page vues :</strong> ${totalPageViews}</p>
+        <p><strong>Visite sur le site :</strong> ${totalVisites}</p>
       </div>
     `;
   })
