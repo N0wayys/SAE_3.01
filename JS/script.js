@@ -166,32 +166,26 @@ document.addEventListener('DOMContentLoaded', async function() {
 
           try {
             const fileExt = file.name.split('.').pop();
-            // Nom de fichier unique par utilisateur pour qu'il s'écrase automatiquement
             const filePath = `${currentUser.id}-avatar.${fileExt}`;
 
-            // 1. Upload avec { upsert: true } pour remplacer l'ancienne photo
             const { error: uploadError } = await supabase.storage
               .from('avatars')
               .upload(filePath, file, { upsert: true });
 
             if (uploadError) throw uploadError;
 
-            // 2. Récupérer l'URL publique
             const { data: publicURLData } = supabase.storage
               .from('avatars')
               .getPublicUrl(filePath);
 
-            // Ajout d'un paramètre temporel pour éviter le cache du navigateur
             const newAvatarUrl = `${publicURLData.publicUrl}?t=${Date.now()}`;
 
-            // 3. Mettre à jour les métadonnées de l'utilisateur dans Supabase Auth
             const { error: updateError } = await supabase.auth.updateUser({
               data: { avatar_url: newAvatarUrl }
             });
 
             if (updateError) throw updateError;
 
-            // 4. Afficher l'image immédiatement
             avatarContainer.innerHTML = `<img src="${newAvatarUrl}" alt="Avatar" style="width:100%; height:100%; object-fit:cover; border-radius:50%;">`;
 
             alert('Photo de profil mise à jour avec succès sur Supabase !');
@@ -199,6 +193,142 @@ document.addEventListener('DOMContentLoaded', async function() {
           } catch (error) {
             console.error("Erreur lors de l'upload de l'avatar :", error.message);
             alert("Erreur lors de l'envoi de la photo : " + error.message);
+          }
+        });
+      }
+    }
+
+    // 5. Gestion de la page Signalisation.html
+    if (currentPage.includes('signalisation')) {
+      const authAlert = document.getElementById('auth-alert');
+      
+      // Si l'utilisateur est connecté, on masque l'alerte d'avertissement
+      if (currentUser && authAlert) {
+        authAlert.style.display = 'none';
+      }
+
+      // Soumission du formulaire d'alerte feu / incident
+      const formFeu = document.getElementById('form-feu');
+      if (formFeu) {
+        formFeu.addEventListener('submit', async function(e) {
+          e.preventDefault();
+          if (!currentUser) {
+            alert("Vous devez être connecté pour envoyer un signalement.");
+            window.location.href = 'CompteConnexion.html';
+            return;
+          }
+
+          const typeIncident = document.getElementById('type-incident').value;
+          const niveauUrgence = document.getElementById('niveau-urgence').value;
+          const description = document.getElementById('description-incident').value;
+          const photoInput = document.getElementById('photo-incident');
+
+          let photoUrl = null;
+          try {
+            // S'il y a une photo, on l'uploade dans le bucket avatars (ou un autre bucket)
+            if (photoInput && photoInput.files[0]) {
+              const file = photoInput.files[0];
+              const fileExt = file.name.split('.').pop();
+              const fileName = `signalement-${currentUser.id}-${Date.now()}.${fileExt}`;
+              
+              const { error: uploadError } = await supabase.storage
+                .from('avatars')
+                .upload(fileName, file);
+
+              if (uploadError) throw uploadError;
+
+              const { data: publicURLData } = supabase.storage
+                .from('avatars')
+                .getPublicUrl(fileName);
+
+              photoUrl = publicURLData.publicUrl;
+            }
+
+            // Enregistrement dans la table de modération "pending_submissions"
+            const { error } = await supabase.from('pending_submissions').insert([{
+              user_id: currentUser.id,
+              type: 'feu',
+              payload: {
+                typeIncident,
+                niveauUrgence,
+                description,
+                photoUrl
+              },
+              status: 'pending'
+            }]);
+
+            if (error) throw error;
+
+            alert("Votre signalement a bien été envoyé ! Il est en attente de validation par un administrateur.");
+            formFeu.reset();
+
+          } catch (error) {
+            console.error("Erreur signalement feu :", error.message);
+            alert("Erreur lors de l'envoi du signalement : " + error.message);
+          }
+        });
+      }
+
+      // Soumission du formulaire de déclaration de refuge
+      const formRefuge = document.getElementById('form-refuge');
+      if (formRefuge) {
+        formRefuge.addEventListener('submit', async function(e) {
+          e.preventDefault();
+          if (!currentUser) {
+            alert("Vous devez être connecté pour déclarer un refuge.");
+            window.location.href = 'CompteConnexion.html';
+            return;
+          }
+
+          const nomRefuge = document.getElementById('nom-refuge').value;
+          const lieuRefuge = document.getElementById('lieu-refuge').value;
+          const envergureRefuge = document.getElementById('envergure-refuge').value;
+          const placesRefuge = document.getElementById('places-refuge').value;
+          const descriptionRefuge = document.getElementById('description-refuge').value;
+          const photoInput = document.getElementById('photo-refuge');
+
+          let photoUrl = null;
+          try {
+            if (photoInput && photoInput.files[0]) {
+              const file = photoInput.files[0];
+              const fileExt = file.name.split('.').pop();
+              const fileName = `refuge-${currentUser.id}-${Date.now()}.${fileExt}`;
+              
+              const { error: uploadError } = await supabase.storage
+                .from('avatars')
+                .upload(fileName, file);
+
+              if (uploadError) throw uploadError;
+
+              const { data: publicURLData } = supabase.storage
+                .from('avatars')
+                .getPublicUrl(fileName);
+
+              photoUrl = publicURLData.publicUrl;
+            }
+
+            const { error } = await supabase.from('pending_submissions').insert([{
+              user_id: currentUser.id,
+              type: 'refuge',
+              payload: {
+                nomRefuge,
+                lieuRefuge,
+                envergureRefuge,
+                placesRefuge,
+                descriptionRefuge,
+                photoUrl
+              },
+              status: 'pending'
+            }]);
+
+            if (error) throw error;
+
+            alert("Votre demande de refuge a bien été enregistrée ! Elle est en attente de validation par un administrateur.");
+            formRefuge.reset();
+
+          } catch (error) {
+            console.error("Erreur déclaration refuge :", error.message);
+            alert("Erreur lors de l'envoi du refuge : " + error.message);
           }
         });
       }

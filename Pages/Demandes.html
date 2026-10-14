@@ -6,6 +6,8 @@
 <title>Refuge - Demandes d'ajout</title>
 <link rel="icon" type="image/png" href="../IMG/logo.png">
 <link rel="stylesheet" href="../CSS/styleAdmin.css">
+<!-- FontAwesome pour les icônes -->
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
 </head>
 <body class="subpage">
 <div class="layout">
@@ -22,10 +24,18 @@
   </aside>
 
   <main class="content">
-    <h2>Demandes d'ajout</h2>
-    <!-- Contenu de la page ici -->
+    <h2>Demandes d'ajout en attente de modération</h2>
+    <p class="admin-subtitle">Examinez les signalements et les refuges soumis par les utilisateurs avant de les accepter ou de les refuser.</p>
+    
+    <!-- Conteneur où les demandes seront injectées dynamiquement -->
+    <div id="demandes-container" class="demandes-container">
+      <p id="loading-text">Chargement des demandes en cours...</p>
+    </div>
   </main>
 
 </div>
+
+<!-- Script JavaScript séparé -->
+<script type="module" src="../JS/demandes.js"></script>
 </body>
 </html>
