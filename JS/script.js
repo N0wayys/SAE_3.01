@@ -75,7 +75,7 @@ document.addEventListener('DOMContentLoaded', function() {
       });
     }
 
-    // 2. Redirection vers l'inscription depuis CompteConnexion.html (le bouton secondaire)
+    // 2. Redirection vers l'inscription depuis CompteConnexion.html
     const registrationLink = document.querySelector('.btn-secondary');
     if (currentPage.includes('compteconnexion') && registrationLink) {
       registrationLink.addEventListener('click', function(e) {
@@ -116,7 +116,7 @@ document.addEventListener('DOMContentLoaded', function() {
       });
     }
 
-    // 4. Affichage du profil sur NotreCompte.html
+    // 4. Affichage du profil et gestion de l'avatar via Supabase Storage sur NotreCompte.html
     if (currentPage.includes('notrecompte') && connectedAccount) {
       const account = getStoredAccount();
       const profileName = document.getElementById('profile-title');
@@ -124,6 +124,65 @@ document.addEventListener('DOMContentLoaded', function() {
 
       if (profileName && account) profileName.textContent = account.username;
       if (emailInput && account) emailInput.value = account.email;
+
+      // --- Gestion de la photo de profil avec Supabase Storage ---
+      const btnChangeAvatar = document.getElementById('btn-change-avatar');
+      const avatarInput = document.getElementById('avatar-input');
+      const avatarContainer = document.getElementById('profile-avatar-container');
+
+      // Charger la photo si elle existe déjà dans le compte
+      if (account && account.avatarUrl && avatarContainer) {
+        avatarContainer.innerHTML = `<img src="${account.avatarUrl}" alt="Avatar" style="width:100%; height:100%; object-fit:cover; border-radius:50%;">`;
+      }
+
+      if (btnChangeAvatar && avatarInput && avatarContainer) {
+        btnChangeAvatar.addEventListener('click', function() {
+          avatarInput.click();
+        });
+
+        avatarInput.addEventListener('change', async function(e) {
+          const file = e.target.files[0];
+          if (!file) return;
+
+          try {
+            // Créer un nom de fichier unique
+            const fileExt = file.name.split('.').pop();
+            const fileName = `${account.username}-${Date.now()}.${fileExt}`;
+            const filePath = `${fileName}`;
+
+            // 1. Upload du fichier dans le bucket "avatars" de Supabase
+            const { data, error } = await supabase.storage
+              .from('avatars')
+              .upload(filePath, file);
+
+            if (error) {
+              throw error;
+            }
+
+            // 2. Récupérer l'URL publique de l'image
+            const { data: publicURLData } = supabase.storage
+              .from('avatars')
+              .getPublicUrl(filePath);
+
+            const avatarUrl = publicURLData.publicUrl;
+
+            // 3. Afficher l'image immédiatement dans le rond de profil
+            avatarContainer.innerHTML = `<img src="${avatarUrl}" alt="Avatar" style="width:100%; height:100%; object-fit:cover; border-radius:50%;">`;
+
+            // 4. Sauvegarder l'URL dans le localStorage du compte
+            if (account) {
+              account.avatarUrl = avatarUrl;
+              localStorage.setItem(ACCOUNT_STORAGE_KEY, JSON.stringify(account));
+            }
+
+            alert('Photo de profil mise à jour et enregistrée sur Supabase !');
+
+          } catch (error) {
+            console.error("Erreur lors de l'upload de l'avatar :", error.message);
+            alert("Erreur lors de l'envoi de la photo : " + error.message);
+          }
+        });
+      }
     }
 });
 

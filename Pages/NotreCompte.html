@@ -37,8 +37,8 @@
         <div class="account-layout">
             <section class="account-profile-panel" aria-labelledby="profile-title">
                 <div class="account-profile-header">
-                    <div class="profile-avatar" aria-label="Photo de profil placeholder">
-                        <i class="fa-solid fa-user" aria-hidden="true"></i>
+                    <div class="profile-avatar" id="profile-avatar-container" aria-label="Photo de profil">
+                        <i class="fa-solid fa-user" id="profile-avatar-icon" aria-hidden="true"></i>
                     </div>
                     <div>
                         <p class="account-eyebrow">VOTRE PROFIL</p>
@@ -47,11 +47,14 @@
                     </div>
                 </div>
 
-                <button class="account-button account-button-primary" type="button">
+                <!-- Input file caché pour sélectionner l'image -->
+                <input type="file" id="avatar-input" accept="image/*" style="display: none;">
+                
+                <button class="account-button account-button-primary" type="button" id="btn-change-avatar">
                     <i class="fa-solid fa-camera" aria-hidden="true"></i>
                     Changer la photo
                 </button>
-                <p class="account-placeholder">Placeholder : l’import de photo sera disponible prochainement.</p>
+                <p class="account-placeholder">Choisissez une image depuis votre appareil.</p>
 
                 <div class="account-stats" aria-label="Statistiques du compte">
                     <div class="account-stat">
