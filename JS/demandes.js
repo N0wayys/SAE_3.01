@@ -92,21 +92,44 @@ document.addEventListener('DOMContentLoaded', async () => {
 });
 
 // 3. Fonction pour Accepter ou Refuser une demande
+
 async function gererDemande(id, nouveauStatut) {
-  const actionTexte = nouveauStatut === 'approved' ? 'accepter' : 'refuser';
-  if (!confirm(`Voulez-vous vraiment ${actionTexte} cette demande ?`)) return;
 
-  // IMPORTANT : Bien rajouter .schema('sae') ici aussi pour l'update
-  const { error } = await supabase
-    .schema('sae')
-    .from('pending_submissions')
-    .update({ status: nouveauStatut })
-    .eq('id', id);
+    const actionTexte =
+        nouveauStatut === 'approved' ? 'accepter' : 'refuser';
 
-  if (error) {
-    alert("Erreur lors de la mise à jour : " + error.message);
-  } else {
-    alert(`La demande a été ${nouveauStatut === 'approved' ? 'acceptée avec succès !' : 'refusée.'}`);
+    if (!confirm(`Voulez-vous vraiment ${actionTexte} cette demande ?`)) {
+        return;
+    }
+
+    const { data, error } = await supabase
+        .schema('sae')
+        .from('pending_submissions')
+        .update({ status: nouveauStatut })
+        .eq('id', id)
+        .eq('status', 'pending')
+        .select();
+
+    if (error) {
+        alert("Erreur lors de la mise à jour : " + error.message);
+        console.error(error);
+        return;
+    }
+
+    // Vérifier qu'une ligne a réellement été modifiée.
+    if (!data || data.length === 0) {
+        alert(
+            "Aucune demande n'a été modifiée. Vérifiez les permissions RLS et le statut actuel."
+        );
+        console.warn("Aucune ligne modifiée pour la demande :", id);
+        return;
+    }
+
+    alert(
+        `La demande a été ${nouveauStatut === 'approved'
+            ? 'acceptée avec succès !'
+            : 'refusée avec succès !'}`
+    );
+
     window.location.reload();
-  }
 }
