@@ -1,20 +1,50 @@
+/* ===== Carte de connexion ===== */
 .login-container {
+    position: relative;
     box-sizing: border-box;
     width: min(400px, calc(100% - 40px));
     margin: 50px auto;
-    padding: 30px;
+    padding: 35px 30px 30px;
+    border: 1px solid var(--bordure);
     border-radius: 20px;
-    background-color: #3F4E4F;
-    color: #DCD7C9;
+    background-color: var(--carte);
+    color: var(--texte);
     text-align: center;
-    box-shadow: 0 8px 20px rgba(44, 54, 57, 0.25);
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+    overflow: hidden;
+    animation: apparition 0.6s ease both;
+}
+
+/* Liseré braise en haut, comme les cartes de l'accueil */
+.login-container::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 4px;
+    background: linear-gradient(90deg, var(--braise), var(--ambre));
 }
 
 .login-container h2 {
     margin-top: 0;
-    color: #DCD7C9;
+    color: var(--texte);
 }
 
+.login-container label {
+    color: var(--texte-doux);
+    font-size: 14px;
+}
+
+.login-container a {
+    color: var(--ambre);
+}
+
+.login-container a:hover {
+    color: var(--braise);
+}
+
+/* ===== Champs ===== */
 .form-group-username,
 .form-group {
     display: grid;
@@ -30,23 +60,27 @@
     max-width: 100%;
     height: 42px;
     padding: 0 12px;
-    border: 2px solid #A27B5C;
-    border-radius: 8px;
-    background-color: #DCD7C9;
-    color: #2C3639;
+    border: 2px solid rgba(255, 255, 255, 0.15);
+    border-radius: 10px;
+    background-color: rgba(255, 255, 255, 0.06);
+    color: var(--texte);
     font: inherit;
+    transition: border-color 0.25s ease, box-shadow 0.25s ease, background-color 0.25s ease;
 }
 
 .login-container input::placeholder {
-    color: #3F4E4F;
-    opacity: 0.75;
+    color: var(--texte-doux);
+    opacity: 0.8;
 }
 
 .login-container input:focus {
-    outline: 3px solid rgba(162, 123, 92, 0.35);
-    border-color: #DCD7C9;
+    outline: none;
+    border-color: var(--braise);
+    background-color: rgba(255, 107, 44, 0.06);
+    box-shadow: 0 0 0 3px rgba(255, 107, 44, 0.3);
 }
 
+/* ===== Boutons ===== */
 .btn-row,
 .row-btn {
     display: flex;
@@ -60,32 +94,51 @@
 .row-btn button {
     min-height: 40px;
     padding: 8px 14px;
-    border: 2px solid #A27B5C;
-    border-radius: 8px;
+    border: 2px solid var(--braise);
+    border-radius: 10px;
     font: inherit;
     font-weight: bold;
     cursor: pointer;
-    transition: background-color 0.2s ease, color 0.2s ease;
+    transition: all 0.25s ease;
 }
 
+/* Bouton principal : fond braise, texte sombre (meilleur contraste que du blanc) */
 .btn-primary {
-    background-color: #A27B5C;
-    color: #DCD7C9;
-}
-
-.btn-secondary {
-    background-color: #2C3639;
-    color: #DCD7C9;
+    background-color: var(--braise);
+    color: var(--fond-profond);
 }
 
 .btn-primary:hover,
 .btn-primary:focus-visible {
-    background-color: #DCD7C9;
-    color: #2C3639;
+    background-color: var(--ambre);
+    border-color: var(--ambre);
+    color: var(--fond-profond);
+    transform: translateY(-2px);
+}
+
+/* Bouton secondaire : contour seul */
+.btn-secondary {
+    background-color: transparent;
+    border-color: rgba(255, 255, 255, 0.25);
+    color: var(--texte);
 }
 
 .btn-secondary:hover,
 .btn-secondary:focus-visible {
-    background-color: #A27B5C;
-    color: #DCD7C9;
+    background-color: rgba(255, 107, 44, 0.12);
+    border-color: var(--braise);
+    color: var(--braise);
+    transform: translateY(-2px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .login-container {
+        animation: none;
+    }
+    .btn-primary:hover,
+    .btn-primary:focus-visible,
+    .btn-secondary:hover,
+    .btn-secondary:focus-visible {
+        transform: none;
+    }
 }

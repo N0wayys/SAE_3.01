@@ -1,43 +1,61 @@
 /* --- Styles spécifiques à la page Signalisation --- */
-.signalisation-main {
-    padding: 40px 20px;
-    max-width: 800px;
-    margin: 0 auto;
+:root {
+    --feu: #FF5A4F;
+    --refuge: #4CC9A7;
 }
 
+.signalisation-main {
+    padding: 40px 20px 60px;
+    max-width: 800px;
+    margin: 0 auto;
+    color: var(--texte);
+}
+
+/* ===== Bandeau « connexion requise » ===== */
 .auth-banner {
-    background-color: #fff3cd;
-    border: 1px solid #ffeeba;
-    color: #856404;
+    background-color: rgba(255, 179, 71, 0.12);
+    border: 1px solid rgba(255, 179, 71, 0.45);
+    color: var(--ambre);
     padding: 15px;
-    border-radius: 8px;
+    border-radius: 12px;
     margin-bottom: 25px;
     text-align: center;
     font-weight: 500;
 }
 
 .auth-banner a {
-    color: #856404;
+    color: var(--ambre);
     text-decoration: underline;
     font-weight: bold;
 }
 
+.auth-banner a:hover {
+    color: var(--braise);
+}
+
+/* ===== En-tête ===== */
 .account-heading {
     margin-bottom: 25px;
     text-align: center;
 }
 
 .account-heading h1 {
-    font-size: 1.8rem;
-    color: #2b2b2b;
+    margin: 0;
+    font-size: clamp(1.8rem, 5vw, 2.4rem);
+    letter-spacing: -0.02em;
+    background: linear-gradient(90deg, var(--braise), var(--ambre));
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    color: var(--braise); /* repli si le dégradé n'est pas supporté */
 }
 
 .account-heading p {
-    color: #666;
+    color: var(--texte-doux);
     margin-top: 5px;
 }
 
-/* Boutons de bascule (onglets) */
+/* ===== Onglets (feu / refuge) ===== */
 .form-toggle-container {
     display: flex;
     gap: 10px;
@@ -47,44 +65,69 @@
 .tab-btn {
     flex: 1;
     padding: 12px;
-    background: #f1f1f1;
-    color: #333;
-    border: none;
-    border-radius: 6px;
+    background: rgba(255, 255, 255, 0.06);
+    color: var(--texte-doux);
+    border: 2px solid var(--bordure);
+    border-radius: 10px;
     font-weight: bold;
     cursor: pointer;
-    transition: all 0.2s ease;
+    transition: all 0.25s ease;
 }
 
+.tab-btn:hover {
+    background: rgba(255, 255, 255, 0.1);
+    color: var(--texte);
+}
+
+/* Actifs : texte sombre pour un bon contraste sur les couleurs vives */
 .tab-btn.active-feu {
-    background: #e63946;
-    color: white;
+    background: var(--feu);
+    border-color: var(--feu);
+    color: var(--fond-profond);
 }
 
 .tab-btn.active-refuge {
-    background: #2a9d8f;
-    color: white;
+    background: var(--refuge);
+    border-color: var(--refuge);
+    color: var(--fond-profond);
 }
 
-/* Formulaires */
+/* ===== Formulaires ===== */
 .signalement-form-container {
-    background: #fff;
+    position: relative;
+    background: var(--carte);
     padding: 30px;
-    border-radius: 12px;
-    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.05);
+    border: 1px solid var(--bordure);
+    border-radius: 16px;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+    overflow: hidden;
+    color-scheme: dark; /* champs natifs (date, liste, fichier) en mode sombre */
+    animation: apparition 0.6s ease both;
+}
+
+/* Liseré braise en haut, comme les cartes des autres pages */
+.signalement-form-container::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 4px;
+    background: linear-gradient(90deg, var(--braise), var(--ambre));
 }
 
 .signalement-form-container h2 {
     font-size: 1.25rem;
+    margin-top: 0;
     margin-bottom: 20px;
 }
 
 #form-feu h2 {
-    color: #e63946;
+    color: var(--feu);
 }
 
 #form-refuge h2 {
-    color: #2a9d8f;
+    color: var(--refuge);
 }
 
 .form-group {
@@ -104,7 +147,7 @@
     display: block;
     font-weight: 600;
     margin-bottom: 8px;
-    color: #444;
+    color: var(--texte);
 }
 
 .form-group input[type="text"],
@@ -112,12 +155,37 @@
 .form-group select,
 .form-group textarea {
     width: 100%;
+    box-sizing: border-box;
     padding: 12px;
-    border: 1px solid #ddd;
-    border-radius: 6px;
+    border: 2px solid rgba(255, 255, 255, 0.15);
+    border-radius: 10px;
     font-size: 1rem;
     font-family: inherit;
-    background: #fff;
+    background: rgba(255, 255, 255, 0.06);
+    color: var(--texte);
+    transition: border-color 0.25s ease, box-shadow 0.25s ease, background-color 0.25s ease;
+}
+
+.form-group input::placeholder,
+.form-group textarea::placeholder {
+    color: var(--texte-doux);
+    opacity: 0.8;
+}
+
+/* Options des listes déroulantes lisibles sur fond sombre */
+.form-group select option {
+    background: var(--carte);
+    color: var(--texte);
+}
+
+.form-group input[type="text"]:focus,
+.form-group input[type="number"]:focus,
+.form-group select:focus,
+.form-group textarea:focus {
+    outline: none;
+    border-color: var(--braise);
+    background-color: rgba(255, 107, 44, 0.06);
+    box-shadow: 0 0 0 3px rgba(255, 107, 44, 0.3);
 }
 
 .form-group textarea {
@@ -126,33 +194,64 @@
 
 .file-input {
     width: 100%;
+    box-sizing: border-box;
     padding: 10px;
-    border: 1px dashed #ccc;
-    border-radius: 6px;
-    background: #fafafa;
+    border: 2px dashed rgba(255, 255, 255, 0.25);
+    border-radius: 10px;
+    background: rgba(255, 255, 255, 0.04);
+    color: var(--texte-doux);
+    transition: border-color 0.25s ease, background-color 0.25s ease;
 }
 
-/* Boutons de soumission */
+.file-input:hover {
+    border-color: var(--braise);
+    background: rgba(255, 107, 44, 0.06);
+}
+
+/* ===== Boutons de soumission ===== */
 .btn-submit {
     width: 100%;
     padding: 14px;
-    color: white;
+    color: var(--fond-profond);
     border: none;
-    border-radius: 6px;
+    border-radius: 10px;
     font-size: 1rem;
     font-weight: bold;
     cursor: pointer;
-    transition: opacity 0.2s;
+    transition: transform 0.25s ease, box-shadow 0.25s ease, filter 0.25s ease;
 }
 
 .btn-submit:hover {
-    opacity: 0.9;
+    transform: translateY(-2px);
+    filter: brightness(1.08);
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35);
 }
 
 .btn-feu-submit {
-    background: #e63946;
+    background: var(--feu);
 }
 
 .btn-refuge-submit {
-    background: #2a9d8f;
+    background: var(--refuge);
+}
+
+/* ===== Accessibilité et responsive ===== */
+@media (prefers-reduced-motion: reduce) {
+    .signalement-form-container {
+        animation: none;
+    }
+    .btn-submit:hover {
+        transform: none;
+    }
+}
+
+@media (max-width: 600px) {
+    .form-row {
+        flex-direction: column;
+        gap: 0;
+    }
+
+    .signalement-form-container {
+        padding: 22px 18px;
+    }
 }
