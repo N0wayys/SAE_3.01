@@ -5,6 +5,184 @@
 // Création de la carte Leaflet
 const map = L.map('map').setView([49.872407, 2.263799], 13);
 
+
+
+// ============================================================
+// RECHERCHE ET SUGGESTIONS DE VILLES
+// ============================================================
+
+const champRechercheVille = document.getElementById(
+    "recherche-ville"
+);
+
+const suggestionsVilles = document.getElementById(
+    "suggestions-villes"
+);
+
+let temporisationRecherche = null;
+
+
+// ------------------------------------------------------------
+// RECHERCHE DES VILLES
+// ------------------------------------------------------------
+
+async function rechercherVilles(recherche) {
+
+    try {
+
+        const url = new URL(
+            "https://photon.komoot.io/api/"
+        );
+
+        url.search = new URLSearchParams({
+            q: recherche,
+            limit: "6",
+            lang: "fr",
+            lat: "49.8941",
+            lon: "2.2958"
+        });
+
+        const reponse = await fetch(url);
+
+        if (!reponse.ok) {
+            throw new Error("Erreur de recherche");
+        }
+
+        const donnees = await reponse.json();
+
+        afficherSuggestions(donnees.features);
+
+    } catch (erreur) {
+
+        console.error(
+            "Erreur lors de la recherche des villes :",
+            erreur
+        );
+
+        suggestionsVilles.innerHTML = "";
+
+    }
+}
+
+
+// ------------------------------------------------------------
+// AFFICHAGE DES SUGGESTIONS
+// ------------------------------------------------------------
+
+function afficherSuggestions(resultats) {
+
+    suggestionsVilles.innerHTML = "";
+
+    resultats.forEach(resultat => {
+
+        const proprietes = resultat.properties;
+
+        // On privilégie les villes et communes.
+        const type = proprietes.type;
+
+        if (
+            type !== "city" &&
+            type !== "town" &&
+            type !== "village" &&
+            type !== "municipality"
+        ) {
+            return;
+        }
+
+        const nom = proprietes.name ?? "Ville inconnue";
+        const codePostal = proprietes.postcode ?? "";
+        const commune = proprietes.city ?? nom;
+        const departement = proprietes.state ?? "";
+
+        const suggestion = document.createElement("div");
+
+        suggestion.className = "suggestion-ville";
+
+        const nomVille = document.createElement("strong");
+        nomVille.textContent = nom;
+
+        const informations = document.createElement("span");
+
+        informations.textContent = [
+            codePostal,
+            departement
+        ].filter(Boolean).join(" - ");
+
+        suggestion.appendChild(nomVille);
+        suggestion.appendChild(informations);
+
+        // Déplacement vers la ville sélectionnée.
+        suggestion.addEventListener("click", () => {
+
+            const [longitude, latitude] =
+                resultat.geometry.coordinates;
+
+            map.flyTo(
+                [latitude, longitude],
+                13,
+                {
+                    animate: true,
+                    duration: 1.5
+                }
+            );
+
+            champRechercheVille.value =
+                `${nom} ${codePostal}`.trim();
+
+            suggestionsVilles.innerHTML = "";
+
+        });
+
+        suggestionsVilles.appendChild(suggestion);
+
+    });
+
+}
+
+
+// ------------------------------------------------------------
+// DÉTECTION DE LA SAISIE
+// ------------------------------------------------------------
+
+champRechercheVille.addEventListener("input", () => {
+
+    const recherche = champRechercheVille.value.trim();
+
+    clearTimeout(temporisationRecherche);
+
+    suggestionsVilles.innerHTML = "";
+
+    // Il faut au moins 3 caractères.
+    if (recherche.length < 3) {
+        return;
+    }
+
+    // Attend 300 ms après la dernière frappe.
+    temporisationRecherche = setTimeout(() => {
+
+        rechercherVilles(recherche);
+
+    }, 300);
+
+});
+
+
+// ------------------------------------------------------------
+// FERMETURE DES SUGGESTIONS
+// ------------------------------------------------------------
+
+document.addEventListener("click", (e) => {
+
+    if (
+        !champRechercheVille.contains(e.target) &&
+        !suggestionsVilles.contains(e.target)
+    ) {
+        suggestionsVilles.innerHTML = "";
+    }
+
+});
+
+
 // Position de l'utilisateur.
 // Elle sera renseignée lorsque la géolocalisation sera trouvée.
 let positionUtilisateur = null;

@@ -216,3 +216,134 @@
         height: 65vh;
     }
 }
+
+
+
+/* ============================================================
+   RECHERCHE DE VILLES
+   ============================================================ */
+
+.recherche-ville {
+    width: 100%;
+    max-width: 600px;
+    margin: 20px auto;
+    padding: 0 15px;
+    box-sizing: border-box;
+    position: relative;
+    z-index: 1000;
+}
+
+.recherche-ville-conteneur {
+    position: relative;
+    width: 100%;
+}
+
+.recherche-ville-conteneur > i {
+    position: absolute;
+    left: 15px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: #777;
+}
+
+.recherche-ville input {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 13px 15px 13px 42px;
+    border: 1px solid #ccc;
+    border-radius: 8px;
+    font-size: 15px;
+    outline: none;
+}
+
+.recherche-ville input:focus {
+    border-color: #318b60;
+}
+
+/* Liste des suggestions */
+
+.suggestions-villes {
+    position: absolute;
+    top: calc(100% + 5px);
+    left: 0;
+    right: 0;
+    background: white;
+    border-radius: 8px;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+    overflow: hidden;
+    max-height: 300px;
+    overflow-y: auto;
+}
+
+/* Chaque ville */
+
+.suggestion-ville {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 12px 15px;
+    cursor: pointer;
+    border-bottom: 1px solid #eee;
+}
+
+.suggestion-ville:last-child {
+    border-bottom: none;
+}
+
+.suggestion-ville:hover {
+    background-color: #f0f7f3;
+}
+
+.suggestion-ville strong {
+    color: #222;
+    font-size: 15px;
+}
+
+.suggestion-ville span {
+    color: #777;
+    font-size: 12px;
+}
+
+
+
+/* ============================================================
+   ACCESSIBILITÉ - CARTE
+   ============================================================ */
+
+/* Barre de recherche */
+.recherche-ville input {
+    font-size: 17px;
+    line-height: 1.5;
+}
+
+/* Suggestions de villes */
+.suggestion-ville strong {
+    font-size: 17px;
+}
+
+.suggestion-ville span {
+    font-size: 15px;
+}
+
+/* Boutons Leaflet */
+.leaflet-control {
+    font-family: 'Atkinson Hyperlegible Next', sans-serif;
+}
+
+/* Fenêtres des centres et incendies */
+.leaflet-popup-content {
+    font-family: 'Atkinson Hyperlegible Next', sans-serif;
+    font-size: 15px;
+    line-height: 1.6;
+}
+
+.popup-centre-titre,
+.popup-incendie-titre {
+    font-size: 18px;
+    font-weight: 700;
+}
+
+.popup-info {
+    font-size: 15px;
+    line-height: 1.6;
+}

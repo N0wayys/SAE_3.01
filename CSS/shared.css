@@ -408,3 +408,36 @@ main {
   .gen-nav.mobile-open .gen-hamburger span:nth-child(2) { opacity: 0; }
   .gen-nav.mobile-open .gen-hamburger span:nth-child(3) { transform: translateY(-8px) rotate(-45deg); }
 }
+
+
+/* ============================================================
+   ACCESSIBILITÉ - TYPOGRAPHIE
+   ============================================================ */
+
+body {
+    font-family: 'Atkinson Hyperlegible Next', sans-serif;
+    font-size: 16px;
+    line-height: 1.6;
+}
+
+/* Titres */
+h1, h2, h3, h4, h5, h6 {
+    font-family: 'Atkinson Hyperlegible Next', sans-serif;
+    line-height: 1.3;
+    font-weight: 700;
+}
+
+/* Textes */
+p, li, a, label, input, button, textarea, select {
+    font-family: 'Atkinson Hyperlegible Next', sans-serif;
+}
+
+/* Champs de saisie et boutons */
+input, button, textarea, select {
+    font-size: 16px;
+}
+
+/* Liens */
+a {
+    text-underline-offset: 3px;
+}

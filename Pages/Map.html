@@ -4,6 +4,12 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Refuge - Map</title>
+    <!-- Police accessible -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;500;600;700&display=swap"
+        rel="stylesheet">
     <!-- Pour navbar et footer -->
     <link rel="stylesheet" href="../CSS/shared.css">
     <link rel="stylesheet" href="../CSS/map.css">
@@ -38,7 +44,29 @@
 
     <!-- Main Content -->
     <main class="page-map">
+
+        <div class="recherche-ville">
+
+            <div class="recherche-ville-conteneur">
+                <i class="fa-solid fa-magnifying-glass"></i>
+
+                <input
+                    type="text"
+                    id="recherche-ville"
+                    placeholder="Rechercher une ville..."
+                    autocomplete="off"
+                >
+
+                <div
+                    id="suggestions-villes"
+                    class="suggestions-villes"
+                ></div>
+            </div>
+
+        </div>
+
         <div id="map"></div>
+
     </main>
 
     <!-- Footer -->

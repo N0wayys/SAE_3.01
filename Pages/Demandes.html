@@ -1,41 +1,48 @@
 <!DOCTYPE html>
 <html lang="fr">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Refuge - Demandes d'ajout</title>
-<link rel="icon" type="image/png" href="../IMG/logo.png">
-<link rel="stylesheet" href="../CSS/styleAdmin.css">
-<!-- FontAwesome pour les icônes -->
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
-</head>
-<body class="subpage">
-<div class="layout">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Refuge - Demandes d'ajout</title>
+    <!-- Police accessible -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+            href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;500;600;700&display=swap"
+            rel="stylesheet">
+    <link rel="icon" type="image/png" href="../IMG/logo.png">
+    <link rel="stylesheet" href="../CSS/styleAdmin.css">
+    <!-- FontAwesome pour les icônes -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+  </head>
 
-  <aside class="sidebar">
-    Barre de raccourcis
-    <ul>
-      <li><a href="../index.html">Accueil</a></li>
-      <li><a href="Admin.html">Tableau de bord</a></li>
-      <li><a href="Demandes.html" class="active">Demandes d'ajout</a></li>
-      <li><a href="Stats.html">Stats du serveur</a></li>
-      <li><a href="Utilisateurs.html">Utilisateurs</a></li>
-    </ul>
-  </aside>
+  <body class="subpage">
+    <div class="layout">
 
-  <main class="content">
-    <h2>Demandes d'ajout en attente de modération</h2>
-    <p class="admin-subtitle">Examinez les signalements et les refuges soumis par les utilisateurs avant de les accepter ou de les refuser.</p>
-    
-    <!-- Conteneur où les demandes seront injectées dynamiquement -->
-    <div id="demandes-container" class="demandes-container">
-      <p id="loading-text">Chargement des demandes en cours, veuillez patienter...</p>
+      <aside class="sidebar">
+        Barre de raccourcis
+        <ul>
+          <li><a href="../index.html">Accueil</a></li>
+          <li><a href="Admin.html">Tableau de bord</a></li>
+          <li><a href="Demandes.html" class="active">Demandes d'ajout</a></li>
+          <li><a href="Stats.html">Stats du serveur</a></li>
+          <li><a href="Utilisateurs.html">Utilisateurs</a></li>
+        </ul>
+      </aside>
+
+      <main class="content">
+        <h2>Demandes d'ajout en attente de modération</h2>
+        <p class="admin-subtitle">Examinez les signalements et les refuges soumis par les utilisateurs avant de les accepter ou de les refuser.</p>
+        
+        <!-- Conteneur où les demandes seront injectées dynamiquement -->
+        <div id="demandes-container" class="demandes-container">
+          <p id="loading-text">Chargement des demandes en cours, veuillez patienter...</p>
+        </div>
+      </main>
+
     </div>
-  </main>
 
-</div>
-
-<!-- Script JavaScript séparé -->
-<script type="module" src="../JS/demandes.js"></script>
-</body>
+    <!-- Script JavaScript séparé -->
+    <script type="module" src="../JS/demandes.js"></script>
+  </body>
 </html>
