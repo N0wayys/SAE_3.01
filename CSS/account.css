@@ -252,3 +252,63 @@
         padding: 22px;
     }
 }
+
+
+
+/* --- Bouton de déconnexion --- */
+
+.account-logout {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+    margin-top: 12px;
+    padding: 22px;
+    background-color: rgba(255, 255, 255, 0.4);
+    border: 1px solid rgba(63, 78, 79, 0.18);
+    border-radius: 12px;
+    box-shadow: 0 8px 22px rgba(44, 54, 57, 0.1);
+}
+
+.account-logout button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 42px;
+    padding: 9px 14px;
+    border: 2px solid #A27B5C;
+    border-radius: 8px;
+    background-color: #A27B5C;
+    color: #DCD7C9;
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background-color 0.2s ease,
+                color 0.2s ease,
+                border-color 0.2s ease;
+}
+
+.account-logout button:hover,
+.account-logout button:focus-visible {
+    border-color: #2C3639;
+    background-color: #2C3639;
+    color: #DCD7C9;
+}
+
+.account-logout button:focus-visible {
+    outline: 3px solid rgba(162, 123, 92, 0.3);
+    outline-offset: 3px;
+}
+
+.account-logout button:active {
+    transform: scale(0.98);
+}
+
+.account-logout p {
+    margin: 0;
+    color: #3F4E4F;
+    font-size: 0.8rem;
+    line-height: 1.4;
+}
+

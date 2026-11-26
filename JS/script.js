@@ -42,6 +42,46 @@ document.addEventListener('DOMContentLoaded', async function() {
     const { data: { session } } = await supabase.auth.getSession();
     const currentUser = session ? session.user : null;
 
+    // --- Gestion du clic sur le logo ---
+    const logoAccueil = document.getElementById('logo-accueil');
+
+    if (logoAccueil) {
+        logoAccueil.addEventListener('click', async function(e) {
+            e.preventDefault();
+
+            // Récupération de la session Supabase
+            const { data: { session } } = await supabase.auth.getSession();
+
+            // Si personne n'est connecté
+            if (!session) {
+                window.location.href = 'index.html';
+                return;
+            }
+
+            // Vérification du statut administrateur
+            const { data: admin, error } = await supabase
+                .schema('sae')
+                .from('admins')
+                .select('user_id')
+                .eq('user_id', session.user.id)
+                .maybeSingle();
+
+            if (error) {
+                console.error("Erreur lors de la vérification admin :", error);
+                alert("Impossible de vérifier vos droits administrateur.");
+                window.location.href = 'index.html';
+                return;
+            }
+
+            // Redirection selon le rôle
+            if (admin) {
+                window.location.href = 'Pages/Admin.html';
+            } else {
+                window.location.href = 'index.html';
+            }
+        });
+    }
+
     // Sécurité : Si on est sur NotreCompte mais non connecté
     if (currentPage.includes('notrecompte') && !currentUser) {
       window.location.href = 'CompteConnexion.html';
