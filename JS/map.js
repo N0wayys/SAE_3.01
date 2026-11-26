@@ -69,9 +69,16 @@ async function rechercherVilles(recherche) {
 // AFFICHAGE DES SUGGESTIONS
 // ------------------------------------------------------------
 
+
 function afficherSuggestions(resultats) {
 
     suggestionsVilles.innerHTML = "";
+
+    // --------------------------------------------------------
+    // SUPPRESSION DES DOUBLONS
+    // --------------------------------------------------------
+
+    const villesUniques = new Map();
 
     resultats.forEach(resultat => {
 
@@ -91,7 +98,46 @@ function afficherSuggestions(resultats) {
 
         const nom = proprietes.name ?? "Ville inconnue";
         const codePostal = proprietes.postcode ?? "";
-        const commune = proprietes.city ?? nom;
+        const departement = proprietes.state ?? "";
+
+        // Normalisation du nom pour éviter les différences
+        // liées aux majuscules ou aux accents.
+        const nomNormalise = nom
+            .normalize("NFD")
+            .replace(/[\u0300-\u036f]/g, "")
+            .trim()
+            .toLowerCase();
+
+        // Une ville est identifiée par son nom et son département.
+        const cle = `${nomNormalise}-${departement.toLowerCase()}`;
+
+        const resultatExistant = villesUniques.get(cle);
+
+        // On conserve le résultat possédant le code postal
+        // lorsqu'un doublon est détecté.
+        if (
+            !resultatExistant ||
+            (
+                !resultatExistant.properties.postcode &&
+                codePostal
+            )
+        ) {
+            villesUniques.set(cle, resultat);
+        }
+
+    });
+
+
+    // --------------------------------------------------------
+    // AFFICHAGE DES SUGGESTIONS UNIQUES
+    // --------------------------------------------------------
+
+    villesUniques.forEach(resultat => {
+
+        const proprietes = resultat.properties;
+
+        const nom = proprietes.name ?? "Ville inconnue";
+        const codePostal = proprietes.postcode ?? "";
         const departement = proprietes.state ?? "";
 
         const suggestion = document.createElement("div");
@@ -138,6 +184,7 @@ function afficherSuggestions(resultats) {
     });
 
 }
+
 
 
 // ------------------------------------------------------------
