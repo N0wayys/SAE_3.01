@@ -257,26 +257,6 @@ L.maplibreGL({
 
 
 // ============================================================
-// POLYGONE DE TEST
-// ============================================================
-
-// Polygone de test représentant l'IUT d'Amiens - Salouël.
-// À supprimer lorsque les véritables zones d'événements
-// seront récupérées depuis Supabase.
-var polygon = L.polygon([
-    [49.87290, 2.26300], // Nord-Ouest
-    [49.87320, 2.26520], // Nord-Est
-    [49.87220, 2.26600], // Est
-    [49.86999, 2.26550], // Sud-Est
-    [49.86999, 2.26380], // Sud
-    [49.87030, 2.26270], // Sud-Ouest
-    [49.87240, 2.26260]  // Ouest
-]).addTo(map);
-
-polygon.bindPopup("IUT d'Amiens - Salouël");
-
-
-// ============================================================
 // CONNEXION À SUPABASE
 // ============================================================
 
@@ -619,6 +599,7 @@ async function chargerIncendies() {
 
         let couleur;
         let rayon;
+        let libelleGravite = incendie.severity ?? "Inconnue";
 
         const gravite = String(
             incendie.severity ?? ""
@@ -627,31 +608,38 @@ async function chargerIncendies() {
         switch (gravite) {
 
             case "faible":
+            case "low":
                 couleur = "green";
                 rayon = 500;
+                libelleGravite = "Faible";
                 break;
 
             case "moyen":
+            case "moderate":
                 couleur = "orange";
                 rayon = 1000;
+                libelleGravite = "Moyen";
                 break;
 
             case "élevé":
             case "eleve":
+            case "high":
                 couleur = "red";
                 rayon = 2000;
+                libelleGravite = "Élevé";
                 break;
 
             case "critique":
+            case "critical":
                 couleur = "darkred";
                 rayon = 3000;
+                libelleGravite = "Critique";
                 break;
 
             default:
                 couleur = "gray";
                 rayon = 500;
         }
-
 
         // Si un rayon est renseigné dans Supabase,
         // il remplace le rayon défini selon la gravité.
@@ -679,7 +667,7 @@ async function chargerIncendies() {
         );
 
         const graviteSecurisee = echapperHTML(
-            incendie.severity ?? "Inconnue"
+            libelleGravite
         );
 
         const statutSecurise = echapperHTML(
