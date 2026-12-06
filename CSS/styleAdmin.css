@@ -1,112 +1,162 @@
+/* ============================================================
+   VARIABLES (au cas où shared.css n'est pas chargé sur la page admin)
+   ============================================================ */
+:root {
+    --fond: #14201B;
+    --fond-profond: #0E1512;
+    --carte: #1D2B25;
+    --bordure: rgba(255, 255, 255, 0.08);
+    --braise: #FF6B2C;
+    --ambre: #FFB347;
+    --texte: #F2EFE9;
+    --texte-doux: #B8C2BC;
+    --feu: #FF5A4F;
+    --refuge: #4CC9A7;
+}
+
 body {
-  margin: 0;
-  background: #DCD7C9;
-  font-family: Arial, sans-serif;
+    margin: 0;
+    background: linear-gradient(180deg, var(--fond) 0%, var(--fond-profond) 100%);
+    background-attachment: fixed;
+    color: var(--texte);
+    font-family: 'Atkinson Hyperlegible Next', Arial, sans-serif;
 }
 
-/* Layout général */
+/* ===== Layout général ===== */
 .layout {
-  display: flex;
-  height: 100vh;
+    display: flex;
+    min-height: 100vh;
 }
 
-/* Barre de raccourcis */
+/* ===== Barre latérale ===== */
 .sidebar {
-  width: 180px;
-  background: #2C3639;
-  color: white;
-  padding: 20px;
-  text-align: center;
+    position: relative;
+    width: 180px;
+    flex-shrink: 0;
+    padding: 20px;
+    background: #0A0F0D;
+    border-right: 1px solid var(--bordure);
+    color: var(--texte);
+    text-align: center;
 }
 
-/* Zone principale */
-.content {
-  flex: 1;
-  display: flex;
-  gap: 20px;
-  padding: 20px;
-}
-
-/* Les blocs marron */
-.box {
-  flex: 1;
-  background: #A27B5C;
-  color: white;
-  padding: 20px;
-  border-radius: 8px;
-}
-
-.box > h2 {
-  text-align: center;
-}
-
-/* AJOUT : les blocs du tableau de bord sont maintenant des liens */
-a.box {
-  display: block;
-  height: 250px; /* <-- hauteur du contenu, à ajuster */
-  text-decoration: none;
-  transition: transform .2s, filter .2s;
-}
-
-a.box:hover {
-  transform: translateY(-3px);
-  filter: brightness(1.08);
+/* Fine ligne braise sur le bord droit */
+.sidebar::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    right: -1px;
+    bottom: 0;
+    width: 2px;
+    background: linear-gradient(180deg, var(--braise), var(--ambre));
+    opacity: 0.7;
 }
 
 /* Menu latéral */
-ul {
-  padding: 0;
-  list-style: disc; /* AJOUT : enlève les puces */
+.sidebar ul {
+    padding: 0;
+    margin: 0;
+    list-style: none;
 }
 
-ul > li > a {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  padding: 0 21px;
-  height: 51px;
-  color: #ffffff;
-  font-size: 14px;
-  font-weight: 500;
-  text-transform: none;
-  text-decoration: none;
-  transition: background .2s, color .2s;
-  white-space: nowrap;
+.sidebar ul > li > a {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding: 0 21px;
+    height: 51px;
+    border-radius: 10px;
+    color: var(--texte);
+    font-size: 14px;
+    font-weight: 500;
+    text-transform: none;
+    text-decoration: none;
+    transition: background 0.25s ease, color 0.25s ease;
+    white-space: nowrap;
 }
 
-ul > li > a:hover,
-ul > li:hover > a {
-  background: #1d4ed8;
-  color: #bfdbfe;
+.sidebar ul > li > a:hover,
+.sidebar ul > li:hover > a {
+    background: rgba(255, 107, 44, 0.12);
+    color: var(--ambre);
 }
 
-/* AJOUT : page actuellement ouverte dans le menu */
-ul > li > a.active {
-  background: #1d4ed8;
-  color: #bfdbfe;
+/* Page actuellement ouverte */
+.sidebar ul > li > a.active {
+    background: rgba(255, 107, 44, 0.18);
+    box-shadow: inset 3px 0 0 var(--braise);
+    color: var(--braise);
 }
 
-/* Sous-pages : fond marron, texte blanc, sans bloc */
-body.subpage {
-  background: #A27B5C;
-  color: white;
-}
-
-body.subpage .content {
-  display: block; /* plus de colonnes, le contenu s'empile normalement */
-}
-
-body.subpage .content h2 {
-  text-align: center;
-}
-
-/* --- Styles spécifiques pour la page Demandes d'ajout --- */
+/* ===== Zone principale ===== */
 .content {
+    flex: 1;
+    display: flex;
+    gap: 20px;
     padding: 30px;
 }
 
+/* ===== Blocs du tableau de bord ===== */
+.box {
+    position: relative;
+    flex: 1;
+    padding: 20px;
+    border: 1px solid var(--bordure);
+    border-radius: 16px;
+    background: var(--carte);
+    color: var(--texte);
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+    overflow: hidden;
+}
+
+/* Liseré braise en haut, comme les cartes du site */
+.box::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 4px;
+    background: linear-gradient(90deg, var(--braise), var(--ambre));
+}
+
+.box > h2 {
+    text-align: center;
+}
+
+/* Les blocs du tableau de bord sont des liens */
+a.box {
+    display: block;
+    height: 250px; /* hauteur du contenu, à ajuster */
+    text-decoration: none;
+    transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
+}
+
+a.box:hover {
+    transform: translateY(-4px);
+    border-color: rgba(255, 107, 44, 0.5);
+    box-shadow: 0 16px 40px rgba(0, 0, 0, 0.5);
+}
+
+/* ===== Sous-pages ===== */
+body.subpage {
+    color: var(--texte);
+}
+
+body.subpage .content {
+    display: block; /* plus de colonnes, le contenu s'empile normalement */
+}
+
+body.subpage .content h2 {
+    text-align: center;
+}
+
+/* ============================================================
+   PAGE « DEMANDES D'AJOUT »
+   ============================================================ */
 .admin-subtitle {
-    color: #666;
+    color: var(--texte-doux);
     margin-bottom: 20px;
 }
 
@@ -117,14 +167,16 @@ body.subpage .content h2 {
 }
 
 .demande-card {
-    background: #fff;
-    padding: 20px;
-    border-radius: 8px;
-    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
     display: flex;
-    color: black;
     flex-direction: column;
     gap: 10px;
+    padding: 20px;
+    border: 1px solid var(--bordure);
+    border-left: 4px solid var(--braise);
+    border-radius: 12px;
+    background: var(--carte);
+    color: var(--texte);
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.3);
 }
 
 .demande-header {
@@ -133,26 +185,26 @@ body.subpage .content h2 {
     align-items: center;
 }
 
-.demande-badge-feu {
-    background: #e63946;
-    color: white;
+/* Badges : texte sombre pour un bon contraste sur les couleurs vives */
+.demande-badge-feu,
+.demande-badge-refuge {
     padding: 4px 10px;
-    border-radius: 4px;
+    border-radius: 6px;
+    color: var(--fond-profond);
     font-size: 0.85rem;
     font-weight: bold;
+}
+
+.demande-badge-feu {
+    background: var(--feu);
 }
 
 .demande-badge-refuge {
-    background: #2a9d8f;
-    color: white;
-    padding: 4px 10px;
-    border-radius: 4px;
-    font-size: 0.85rem;
-    font-weight: bold;
+    background: var(--refuge);
 }
 
 .demande-date {
-    color: #888;
+    color: var(--texte-doux);
     font-size: 0.85rem;
 }
 
@@ -162,7 +214,8 @@ body.subpage .content h2 {
 
 .demande-photo img {
     max-height: 150px;
-    border-radius: 6px;
+    border: 1px solid var(--bordure);
+    border-radius: 8px;
     object-fit: cover;
 }
 
@@ -172,32 +225,89 @@ body.subpage .content h2 {
     margin-top: 15px;
 }
 
-.btn-accept {
+.btn-accept,
+.btn-reject {
     padding: 10px 20px;
-    background: #2a9d8f;
-    color: white;
     border: none;
-    border-radius: 6px;
+    border-radius: 10px;
+    color: var(--fond-profond);
+    font-family: inherit;
     font-weight: bold;
     cursor: pointer;
-    transition: opacity 0.2s;
+    transition: transform 0.25s ease, filter 0.25s ease, box-shadow 0.25s ease;
 }
 
-.btn-accept:hover {
-    opacity: 0.9;
+.btn-accept {
+    background: var(--refuge);
 }
 
 .btn-reject {
-    padding: 10px 20px;
-    background: #e63946;
-    color: white;
-    border: none;
-    border-radius: 6px;
-    font-weight: bold;
-    cursor: pointer;
-    transition: opacity 0.2s;
+    background: var(--feu);
 }
 
+.btn-accept:hover,
 .btn-reject:hover {
-    opacity: 0.9;
+    transform: translateY(-2px);
+    filter: brightness(1.08);
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35);
+}
+
+/* ===== Accessibilité ===== */
+a.box:focus-visible,
+.sidebar a:focus-visible,
+.btn-accept:focus-visible,
+.btn-reject:focus-visible {
+    outline: 2px solid var(--braise);
+    outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    a.box,
+    .btn-accept,
+    .btn-reject {
+        transition: none;
+    }
+    a.box:hover,
+    .btn-accept:hover,
+    .btn-reject:hover {
+        transform: none;
+    }
+}
+
+/* ===== Responsive ===== */
+@media (max-width: 768px) {
+    .layout {
+        flex-direction: column;
+    }
+
+    .sidebar {
+        width: auto;
+        padding: 12px;
+        border-right: none;
+        border-bottom: 1px solid var(--bordure);
+    }
+
+    .sidebar::after {
+        display: none;
+    }
+
+    .sidebar ul {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+    }
+
+    .content {
+        flex-direction: column;
+        padding: 20px 16px;
+    }
+
+    a.box {
+        height: auto;
+        min-height: 160px;
+    }
+
+    .demande-actions {
+        flex-direction: column;
+    }
 }

@@ -1,3 +1,7 @@
+/* ============================================================
+   CARTE
+   ============================================================ */
+
 .page-map {
     display: flex;
     flex-direction: column;
@@ -5,12 +9,23 @@
 }
 
 .page-map #map {
+    position: relative;
+    z-index: 0; /* garde les panneaux Leaflet sous la navbar */
     flex: 1;
     min-height: 600px;
     height: 70vh;
     width: 100%;
+    border-top: 1px solid var(--bordure);
+    border-bottom: 1px solid var(--bordure);
 }
 
+/* Option « carte sombre » : décommente pour assombrir les tuiles
+.page-map .leaflet-tile-pane {
+    filter: invert(1) hue-rotate(180deg) brightness(0.95) contrast(0.9);
+}
+*/
+
+/* ===== Position de l'utilisateur ===== */
 .position-utilisateur {
     width: 18px;
     height: 18px;
@@ -34,28 +49,34 @@
 }
 
 @keyframes ping-utilisateur {
-    0% {
-        transform: scale(1);
-        opacity: 0.8;
-    }
-
-    70% {
-        transform: scale(3);
-        opacity: 0;
-    }
-
-    100% {
-        transform: scale(3);
-        opacity: 0;
-    }
+    0%   { transform: scale(1); opacity: 0.8; }
+    70%  { transform: scale(3); opacity: 0; }
+    100% { transform: scale(3); opacity: 0; }
 }
 
-/* ============================= */
-/* Popup des incendies            */
-/* ============================= */
+/* ============================================================
+   POPUPS (incendies et centres)
+   ============================================================ */
 
-.popup-incendie .leaflet-popup-content-wrapper {
+.leaflet-popup-content-wrapper,
+.popup-incendie .leaflet-popup-content-wrapper,
+.popup-centre .leaflet-popup-content-wrapper {
+    border: 1px solid var(--bordure);
+    border-top: 3px solid var(--braise);
     border-radius: 12px;
+    background-color: var(--carte);
+    color: var(--texte);
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+}
+
+.leaflet-popup-tip {
+    background-color: var(--carte);
+}
+
+.leaflet-popup-content {
+    font-family: 'Atkinson Hyperlegible Next', sans-serif;
+    font-size: 15px;
+    line-height: 1.6;
 }
 
 .popup-incendie .leaflet-popup-content {
@@ -63,161 +84,144 @@
     min-width: 220px;
 }
 
-.popup-incendie-contenu {
-    font-family: Arial, sans-serif;
-}
-
-.popup-incendie-titre {
-    font-size: 17px;
-    font-weight: bold;
-    margin-bottom: 8px;
-}
-
-.popup-incendie-commune {
-    font-size: 15px;
-    font-weight: bold;
-    margin-bottom: 12px;
-}
-
-.popup-incendie-infos {
-    display: flex;
-    flex-direction: column;
-    gap: 7px;
-}
-
-.popup-info {
-    display: flex;
-    justify-content: space-between;
-    gap: 15px;
-    font-size: 13px;
-}
-
-.popup-info span {
-    color: #666;
-}
-
-.popup-info strong {
-    text-align: right;
-}
-
-/* Couleurs de gravité */
-
-.gravite-faible {
-    color: green;
-}
-
-.gravite-moyen {
-    color: orange;
-}
-
-.gravite-élevé {
-    color: red;
-}
-
-.gravite-critique {
-    color: darkred;
-}
-
-/* ============================= */
-/* Popup des centres              */
-/* ============================= */
-
-.popup-centre .leaflet-popup-content-wrapper {
-    border-radius: 12px;
-}
-
 .popup-centre .leaflet-popup-content {
     margin: 14px 16px;
     min-width: 240px;
 }
 
-.popup-centre-contenu {
-    font-family: Arial, sans-serif;
+.leaflet-container a.leaflet-popup-close-button {
+    color: var(--texte-doux);
 }
 
+.leaflet-container a.leaflet-popup-close-button:hover {
+    color: var(--braise);
+}
+
+.popup-incendie-contenu,
+.popup-centre-contenu {
+    font-family: inherit;
+}
+
+.popup-incendie-titre,
 .popup-centre-titre {
-    font-size: 17px;
-    font-weight: bold;
     margin-bottom: 8px;
+    color: var(--texte);
+    font-size: 18px;
+    font-weight: 700;
+}
+
+.popup-incendie-commune {
+    margin-bottom: 12px;
+    color: var(--ambre);
+    font-size: 15px;
+    font-weight: 700;
 }
 
 .popup-centre-adresse {
-    font-size: 14px;
     margin-bottom: 12px;
+    color: var(--texte-doux);
+    font-size: 14px;
 }
 
+.popup-incendie-infos,
 .popup-centre-infos {
     display: flex;
     flex-direction: column;
     gap: 7px;
 }
 
+.popup-info,
 .popup-centre .popup-info {
     display: flex;
     justify-content: space-between;
     gap: 15px;
-    font-size: 13px;
+    font-size: 15px;
+    line-height: 1.6;
 }
 
+.popup-info span,
 .popup-centre .popup-info span {
-    color: #666;
+    color: var(--texte-doux);
 }
 
+.popup-info strong,
 .popup-centre .popup-info strong {
+    color: var(--texte);
     text-align: right;
 }
 
+/* ===== Couleurs de gravité (lisibles sur fond sombre) ===== */
+.gravite-faible   { color: #5FD38D; }
+.gravite-moyen    { color: #FFB347; }
+.gravite-élevé    { color: #FF6B6B; }
+.gravite-critique { color: #FF3B5C; font-weight: 700; }
+
 /* ============================================================
-   ICÔNE DES CENTRES
+   ICÔNES
    ============================================================ */
 
 .icone-centre {
     font-size: 30px;
     width: 35px;
     height: 35px;
-
     display: flex;
     align-items: center;
     justify-content: center;
-
-    text-shadow:
-        0 0 2px white,
-        0 0 2px white,
-        0 0 3px white;
-
+    text-shadow: 0 0 2px white, 0 0 2px white, 0 0 3px white;
     transform: translateY(-2px);
 }
-
-
-/* ============================================================
-   ICÔNE DES INCENDIES
-   ============================================================ */
 
 .icone-incendie {
     font-size: 32px;
     width: 40px;
     height: 40px;
-
     display: flex;
     align-items: center;
     justify-content: center;
-
-    text-shadow:
-        0 0 2px white,
-        0 0 2px white,
-        0 0 4px white;
-
+    text-shadow: 0 0 2px white, 0 0 2px white, 0 0 4px white;
     transform: translateY(-2px);
 }
 
-@media (max-width: 768px) {
-    .page-map #map {
-        min-height: 450px;
-        height: 65vh;
-    }
+/* ============================================================
+   CONTRÔLES LEAFLET
+   ============================================================ */
+
+.leaflet-control {
+    font-family: 'Atkinson Hyperlegible Next', sans-serif;
 }
 
+.leaflet-bar {
+    border: 1px solid var(--bordure);
+    border-radius: 10px;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4);
+    overflow: hidden;
+}
 
+.leaflet-bar a,
+.leaflet-bar a:hover {
+    border-bottom: 1px solid var(--bordure);
+    background-color: var(--carte);
+    color: var(--texte);
+}
+
+.leaflet-bar a:hover,
+.leaflet-bar a:focus-visible {
+    background-color: rgba(255, 107, 44, 0.2);
+    color: var(--braise);
+}
+
+.leaflet-bar a:last-child {
+    border-bottom: none;
+}
+
+.leaflet-control-attribution {
+    background: rgba(14, 21, 18, 0.75) !important;
+    color: var(--texte-doux);
+}
+
+.leaflet-control-attribution a {
+    color: var(--ambre);
+}
 
 /* ============================================================
    RECHERCHE DE VILLES
@@ -230,7 +234,7 @@
     padding: 0 15px;
     box-sizing: border-box;
     position: relative;
-    z-index: 1000;
+    z-index: 900; /* sous la navbar (1000), au-dessus de la carte */
 }
 
 .recherche-ville-conteneur {
@@ -243,39 +247,49 @@
     left: 15px;
     top: 50%;
     transform: translateY(-50%);
-    color: #777;
+    color: var(--braise);
+    pointer-events: none;
 }
 
 .recherche-ville input {
     width: 100%;
     box-sizing: border-box;
     padding: 13px 15px 13px 42px;
-    border: 1px solid #ccc;
-    border-radius: 8px;
-    font-size: 15px;
+    border: 2px solid rgba(255, 255, 255, 0.15);
+    border-radius: 12px;
+    background-color: var(--carte);
+    color: var(--texte);
+    font-size: 17px;
+    line-height: 1.5;
     outline: none;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.3);
+    transition: border-color 0.25s ease, box-shadow 0.25s ease;
+}
+
+.recherche-ville input::placeholder {
+    color: var(--texte-doux);
+    opacity: 0.85;
 }
 
 .recherche-ville input:focus {
-    border-color: #318b60;
+    border-color: var(--braise);
+    box-shadow: 0 0 0 3px rgba(255, 107, 44, 0.3), 0 6px 18px rgba(0, 0, 0, 0.3);
 }
 
-/* Liste des suggestions */
-
+/* ===== Suggestions ===== */
 .suggestions-villes {
     position: absolute;
     top: calc(100% + 5px);
     left: 0;
     right: 0;
-    background: white;
-    border-radius: 8px;
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+    border: 1px solid var(--bordure);
+    border-radius: 12px;
+    background: var(--carte);
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.5);
     overflow: hidden;
     max-height: 300px;
     overflow-y: auto;
 }
-
-/* Chaque ville */
 
 .suggestion-ville {
     display: flex;
@@ -283,7 +297,8 @@
     gap: 4px;
     padding: 12px 15px;
     cursor: pointer;
-    border-bottom: 1px solid #eee;
+    border-bottom: 1px solid var(--bordure);
+    transition: background-color 0.2s ease;
 }
 
 .suggestion-ville:last-child {
@@ -291,59 +306,32 @@
 }
 
 .suggestion-ville:hover {
-    background-color: #f0f7f3;
+    background-color: rgba(255, 107, 44, 0.12);
 }
 
 .suggestion-ville strong {
-    color: #222;
-    font-size: 15px;
+    color: var(--texte);
+    font-size: 17px;
 }
 
 .suggestion-ville span {
-    color: #777;
-    font-size: 12px;
+    color: var(--texte-doux);
+    font-size: 15px;
 }
-
-
 
 /* ============================================================
-   ACCESSIBILITÉ - CARTE
+   ACCESSIBILITÉ ET RESPONSIVE
    ============================================================ */
 
-/* Barre de recherche */
-.recherche-ville input {
-    font-size: 17px;
-    line-height: 1.5;
+@media (prefers-reduced-motion: reduce) {
+    .position-utilisateur::before {
+        animation: none;
+    }
 }
 
-/* Suggestions de villes */
-.suggestion-ville strong {
-    font-size: 17px;
-}
-
-.suggestion-ville span {
-    font-size: 15px;
-}
-
-/* Boutons Leaflet */
-.leaflet-control {
-    font-family: 'Atkinson Hyperlegible Next', sans-serif;
-}
-
-/* Fenêtres des centres et incendies */
-.leaflet-popup-content {
-    font-family: 'Atkinson Hyperlegible Next', sans-serif;
-    font-size: 15px;
-    line-height: 1.6;
-}
-
-.popup-centre-titre,
-.popup-incendie-titre {
-    font-size: 18px;
-    font-weight: 700;
-}
-
-.popup-info {
-    font-size: 15px;
-    line-height: 1.6;
+@media (max-width: 768px) {
+    .page-map #map {
+        min-height: 450px;
+        height: 65vh;
+    }
 }

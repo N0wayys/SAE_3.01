@@ -1,46 +1,44 @@
+/* ===== Page principale ===== */
 .account-main {
     width: min(1120px, calc(100% - 32px));
     margin: 0 auto;
     padding: 48px 0 64px;
-    color: #2C3639;
+    color: var(--texte);
 }
 
+/* ===== En-tête ===== */
 .account-heading {
     margin-bottom: 28px;
 }
 
-.account-heading h1,
-.account-card h2,
-.account-profile-panel h2 {
-    margin: 0;
-    color: #2C3639;
-    text-align: center;
-}
-
 .account-heading h1 {
+    margin: 0;
     font-size: clamp(2rem, 5vw, 3rem);
     line-height: 1.1;
-}
-
-.account-heading > p:last-child,
-.account-card-title p,
-.profile-member {
-    color: #3F4E4F;
+    letter-spacing: -0.02em;
+    text-align: center;
+    background: linear-gradient(90deg, var(--braise), var(--ambre));
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    color: var(--braise); /* repli si le dégradé n'est pas supporté */
 }
 
 .account-heading > p:last-child {
     margin: 10px 0 0;
+    color: var(--texte-doux);
     font-size: 1.05rem;
 }
 
 .account-eyebrow {
     margin: 0 0 8px;
-    color: #A27B5C;
+    color: var(--braise);
     font-size: 0.75rem;
     font-weight: 700;
     letter-spacing: 0.12em;
 }
 
+/* ===== Mise en page ===== */
 .account-layout {
     display: grid;
     grid-template-columns: minmax(260px, 0.8fr) minmax(0, 1.4fr);
@@ -49,19 +47,35 @@
 }
 
 .account-profile-panel,
-.account-card {
-    border: 1px solid rgba(63, 78, 79, 0.18);
-    border-radius: 12px;
-    box-shadow: 0 8px 22px rgba(44, 54, 57, 0.1);
+.account-card,
+.account-logout {
+    border: 1px solid var(--bordure);
+    border-radius: 16px;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
 }
 
+/* ===== Panneau de profil ===== */
 .account-profile-panel {
+    position: relative;
     align-self: stretch;
     display: flex;
     flex-direction: column;
     padding: 28px;
-    background-color: #3F4E4F;
-    color: #DCD7C9;
+    background-color: var(--carte);
+    color: var(--texte);
+    overflow: hidden;
+    animation: apparition 0.6s ease both;
+}
+
+/* Liseré braise en haut, comme les cartes de l'accueil */
+.account-profile-panel::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 4px;
+    background: linear-gradient(90deg, var(--braise), var(--ambre));
 }
 
 .account-profile-header {
@@ -72,14 +86,15 @@
 }
 
 .account-profile-panel h2 {
-    color: #DCD7C9;
+    margin: 0;
+    color: var(--texte);
     font-size: 1.5rem;
+    text-align: center;
 }
 
 .profile-member {
     margin: 6px 0 0;
-    color: #DCD7C9;
-    opacity: 0.8;
+    color: var(--texte-doux);
     font-size: 0.9rem;
 }
 
@@ -89,13 +104,15 @@
     place-items: center;
     width: 92px;
     height: 92px;
-    border: 3px solid #DCD7C9;
+    border: 3px solid var(--braise);
     border-radius: 50%;
-    background-color: #A27B5C;
-    color: #DCD7C9;
+    background: linear-gradient(135deg, var(--braise), var(--ambre));
+    color: var(--fond-profond);
     font-size: 2.3rem;
+    box-shadow: 0 0 0 4px rgba(255, 107, 44, 0.18);
 }
 
+/* ===== Boutons ===== */
 .account-button {
     display: inline-flex;
     align-items: center;
@@ -104,52 +121,59 @@
     min-height: 42px;
     padding: 9px 14px;
     border: 2px solid transparent;
-    border-radius: 8px;
+    border-radius: 10px;
     font: inherit;
     font-weight: 700;
     cursor: pointer;
-    transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+    transition: all 0.25s ease;
 }
 
+/* Principal : fond braise, texte sombre (meilleur contraste que du blanc) */
 .account-button-primary {
     width: 100%;
-    border-color: #DCD7C9;
-    background-color: #DCD7C9;
-    color: #2C3639;
+    border-color: var(--braise);
+    background-color: var(--braise);
+    color: var(--fond-profond);
 }
 
 .account-button-primary:hover,
 .account-button-primary:focus-visible {
-    background-color: #A27B5C;
-    color: #DCD7C9;
+    border-color: var(--ambre);
+    background-color: var(--ambre);
+    color: var(--fond-profond);
+    transform: translateY(-2px);
 }
 
+/* Secondaire : contour seul */
 .account-button-secondary {
-    border-color: #A27B5C;
-    background-color: #A27B5C;
-    color: #DCD7C9;
+    border-color: rgba(255, 255, 255, 0.25);
+    background-color: transparent;
+    color: var(--texte);
 }
 
 .account-button-secondary:hover,
 .account-button-secondary:focus-visible {
-    border-color: #2C3639;
-    background-color: #2C3639;
+    border-color: var(--braise);
+    background-color: rgba(255, 107, 44, 0.12);
+    color: var(--braise);
+    transform: translateY(-2px);
 }
 
 .account-placeholder {
     margin: 10px 0 0;
+    color: var(--texte-doux);
     font-size: 0.8rem;
     line-height: 1.4;
-    opacity: 0.78;
 }
 
+/* ===== Statistiques du profil ===== */
 .account-stats {
     display: grid;
     grid-template-columns: repeat(2, 1fr);
     gap: 10px;
     margin-top: auto;
     padding-top: 22px;
-    border-top: 1px solid rgba(220, 215, 201, 0.25);
+    border-top: 1px solid var(--bordure);
 }
 
 .account-stat {
@@ -158,15 +182,18 @@
 }
 
 .account-stat strong {
-    color: #DCD7C9;
+    color: var(--braise);
     font-size: 1.7rem;
+    font-variant-numeric: tabular-nums;
 }
 
 .account-stat span {
+    color: var(--texte-doux);
     font-size: 0.82rem;
     line-height: 1.25;
 }
 
+/* ===== Paramètres ===== */
 .account-settings {
     display: grid;
     gap: 24px;
@@ -177,8 +204,12 @@
 
 .account-card {
     padding: 26px;
-    background-color: rgba(255, 255, 255, 0.4);
+    background-color: var(--carte);
+    animation: apparition 0.6s ease both;
 }
+
+.account-card:nth-child(2) { animation-delay: 0.12s; }
+.account-card:nth-child(3) { animation-delay: 0.24s; }
 
 .account-card-title {
     display: flex;
@@ -193,23 +224,28 @@
     place-items: center;
     width: 38px;
     height: 38px;
-    border-radius: 8px;
-    background-color: #2C3639;
-    color: #DCD7C9;
+    border-radius: 10px;
+    background-color: rgba(255, 107, 44, 0.15);
+    color: var(--braise);
 }
 
 .account-card h2 {
+    margin: 0;
+    color: var(--texte);
     font-size: 1.2rem;
+    text-align: center;
 }
 
 .account-card-title p {
     margin: 4px 0 0;
+    color: var(--texte-doux);
     font-size: 0.9rem;
 }
 
 .account-card label {
     display: block;
     margin-bottom: 7px;
+    color: var(--texte);
     font-size: 0.9rem;
     font-weight: 700;
 }
@@ -220,18 +256,98 @@
     height: 44px;
     margin-bottom: 14px;
     padding: 0 12px;
-    border: 2px solid #A27B5C;
-    border-radius: 8px;
-    background-color: #DCD7C9;
-    color: #2C3639;
+    border: 2px solid rgba(255, 255, 255, 0.15);
+    border-radius: 10px;
+    background-color: rgba(255, 255, 255, 0.06);
+    color: var(--texte);
     font: inherit;
+    transition: border-color 0.25s ease, box-shadow 0.25s ease, background-color 0.25s ease;
+}
+
+.account-card input::placeholder {
+    color: var(--texte-doux);
+    opacity: 0.8;
 }
 
 .account-card input:focus {
-    outline: 3px solid rgba(162, 123, 92, 0.3);
-    border-color: #3F4E4F;
+    outline: none;
+    border-color: var(--braise);
+    background-color: rgba(255, 107, 44, 0.06);
+    box-shadow: 0 0 0 3px rgba(255, 107, 44, 0.3);
 }
 
+/* ===== Bouton de déconnexion ===== */
+.account-logout {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+    margin-top: 12px;
+    padding: 22px;
+    background-color: var(--carte);
+}
+
+.account-logout button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 42px;
+    padding: 9px 14px;
+    border: 2px solid var(--braise);
+    border-radius: 10px;
+    background-color: transparent;
+    color: var(--braise);
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.25s ease;
+}
+
+.account-logout button:hover,
+.account-logout button:focus-visible {
+    border-color: var(--braise);
+    background-color: var(--braise);
+    color: var(--fond-profond);
+}
+
+.account-logout button:focus-visible {
+    outline: 2px solid var(--ambre);
+    outline-offset: 3px;
+}
+
+.account-logout button:active {
+    transform: scale(0.98);
+}
+
+.account-logout p {
+    margin: 0;
+    color: var(--texte-doux);
+    font-size: 0.8rem;
+    line-height: 1.4;
+}
+
+/* ===== Animation (déjà définie dans home.css, sans conflit) ===== */
+@keyframes apparition {
+    from { opacity: 0; transform: translateY(16px); }
+    to   { opacity: 1; transform: translateY(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .account-profile-panel,
+    .account-card {
+        animation: none;
+    }
+    .account-button-primary:hover,
+    .account-button-primary:focus-visible,
+    .account-button-secondary:hover,
+    .account-button-secondary:focus-visible,
+    .account-logout button:active {
+        transform: none;
+    }
+}
+
+/* ===== Responsive ===== */
 @media (max-width: 700px) {
     .account-main {
         width: min(100% - 24px, 520px);
@@ -252,63 +368,3 @@
         padding: 22px;
     }
 }
-
-
-
-/* --- Bouton de déconnexion --- */
-
-.account-logout {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 8px;
-    margin-top: 12px;
-    padding: 22px;
-    background-color: rgba(255, 255, 255, 0.4);
-    border: 1px solid rgba(63, 78, 79, 0.18);
-    border-radius: 12px;
-    box-shadow: 0 8px 22px rgba(44, 54, 57, 0.1);
-}
-
-.account-logout button {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 8px;
-    min-height: 42px;
-    padding: 9px 14px;
-    border: 2px solid #A27B5C;
-    border-radius: 8px;
-    background-color: #A27B5C;
-    color: #DCD7C9;
-    font: inherit;
-    font-weight: 700;
-    cursor: pointer;
-    transition: background-color 0.2s ease,
-                color 0.2s ease,
-                border-color 0.2s ease;
-}
-
-.account-logout button:hover,
-.account-logout button:focus-visible {
-    border-color: #2C3639;
-    background-color: #2C3639;
-    color: #DCD7C9;
-}
-
-.account-logout button:focus-visible {
-    outline: 3px solid rgba(162, 123, 92, 0.3);
-    outline-offset: 3px;
-}
-
-.account-logout button:active {
-    transform: scale(0.98);
-}
-
-.account-logout p {
-    margin: 0;
-    color: #3F4E4F;
-    font-size: 0.8rem;
-    line-height: 1.4;
-}
-
