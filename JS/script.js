@@ -26,6 +26,25 @@ function formatDuration(start, end) {
   return "Aujourd'hui";
 }
 
+// Position actuelle de l'utilisateur (null si refusée ou indisponible).
+// Sert à localiser un signalement de feu quand aucun lieu n'est saisi.
+function demanderPositionActuelle() {
+  return new Promise((resolve) => {
+    if (!navigator.geolocation) {
+      resolve(null);
+      return;
+    }
+    navigator.geolocation.getCurrentPosition(
+      (position) => resolve({
+        latitude: position.coords.latitude,
+        longitude: position.coords.longitude
+      }),
+      () => resolve(null),
+      { timeout: 8000, maximumAge: 60000 }
+    );
+  });
+}
+
 function redirectToAccountPage(event) {
   event.preventDefault();
   const accountPage = event.currentTarget.href.replace('NotreCompte.html', '');
@@ -369,6 +388,12 @@ document.addEventListener('DOMContentLoaded', async function() {
           const description = document.getElementById('description-incident').value;
           const photoInput = document.getElementById('photo-incident');
 
+          // Lieu du feu : champ texte optionnel #lieu-incident. S'il est absent ou vide,
+          // on utilise la position GPS (si l'utilisateur l'autorise). L'admin vérifie ensuite le lieu.
+          const lieuInput = document.getElementById('lieu-incident');
+          const lieuIncident = lieuInput ? lieuInput.value.trim() : '';
+          const coordonnees = lieuIncident ? null : await demanderPositionActuelle();
+
           let photoUrl = null;
           try {
             // S'il y a une photo, on l'uploade dans le bucket avatars (ou un autre bucket)
@@ -398,6 +423,8 @@ document.addEventListener('DOMContentLoaded', async function() {
                 typeIncident,
                 niveauUrgence,
                 description,
+                lieuIncident,
+                ...(coordonnees || {}),
                 photoUrl
               },
               status: 'pending'

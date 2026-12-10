@@ -8,7 +8,77 @@ const map = L.map('map').setView([49.872407, 2.263799], 13);
 
 
 // ============================================================
-// RECHERCHE ET SUGGESTIONS DE VILLES
+// FAVORIS (enregistrés dans le navigateur de l'utilisateur)
+// ============================================================
+
+const CLE_STOCKAGE_FAVORIS = "refugeFavoris";
+
+function lireFavoris() {
+    try {
+        const brut = localStorage.getItem(CLE_STOCKAGE_FAVORIS);
+        const liste = brut ? JSON.parse(brut) : [];
+        return Array.isArray(liste) ? liste : [];
+    } catch (erreur) {
+        return [];
+    }
+}
+
+function sauvegarderFavoris(liste) {
+    try {
+        localStorage.setItem(CLE_STOCKAGE_FAVORIS, JSON.stringify(liste));
+    } catch (erreur) {
+        console.warn("Impossible d'enregistrer les favoris :", erreur);
+    }
+}
+
+function estFavori(cle) {
+    return lireFavoris().includes(cle);
+}
+
+// Ajoute ou retire un favori. Retourne true si le centre vient d'être ajouté.
+function basculerFavori(cle) {
+    const liste = lireFavoris();
+    const index = liste.indexOf(cle);
+
+    if (index === -1) {
+        liste.push(cle);
+    } else {
+        liste.splice(index, 1);
+    }
+
+    sauvegarderFavoris(liste);
+    return index === -1;
+}
+
+// Identifiant stable d'un centre.
+function cleCentre(centre) {
+    if (centre.id != null) {
+        return String(centre.id);
+    }
+    return `${centre.name}|${centre.latitude}|${centre.longitude}`;
+}
+
+// Met à jour l'apparence d'une étoile (☆ = pas favori, ★ = favori).
+function mettreAJourBoutonFavori(bouton) {
+    const actif = estFavori(bouton.dataset.cle);
+    const action = actif ? "Retirer des favoris" : "Ajouter aux favoris";
+    const nom = bouton.dataset.nom;
+
+    bouton.textContent = actif ? "★" : "☆";
+    bouton.classList.toggle("actif", actif);
+    bouton.setAttribute("aria-pressed", String(actif));
+    bouton.setAttribute("aria-label", nom ? `${action} : ${nom}` : action);
+    bouton.title = action;
+}
+
+// Centres actuellement affichés sur la carte (avec leur identifiant "cle")
+// et marqueurs associés, pour pouvoir y aller depuis la recherche.
+let centresCharges = [];
+const marqueursCentres = new Map();
+
+
+// ============================================================
+// RECHERCHE : FAVORIS, CENTRES ET VILLES
 // ============================================================
 
 const champRechercheVille = document.getElementById(
@@ -20,6 +90,37 @@ const suggestionsVilles = document.getElementById(
 );
 
 let temporisationRecherche = null;
+
+// Résultats de villes renvoyés par Photon pour la saisie en cours.
+let villesSuggerees = [];
+
+
+// Retire accents et majuscules pour comparer des textes.
+function normaliserTexte(texte) {
+    return String(texte ?? "")
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .trim()
+        .toLowerCase();
+}
+
+function formaterDistance(distance) {
+    if (distance < 1000) {
+        return `${Math.round(distance)} m`;
+    }
+    return `${(distance / 1000).toFixed(1)} km`;
+}
+
+// Distance en mètres entre l'utilisateur et un centre (null si position inconnue).
+function distanceVersCentre(centre) {
+    if (!positionUtilisateur) {
+        return null;
+    }
+    return map.distance(
+        positionUtilisateur,
+        L.latLng(centre.latitude, centre.longitude)
+    );
+}
 
 
 // ------------------------------------------------------------
@@ -50,7 +151,13 @@ async function rechercherVilles(recherche) {
 
         const donnees = await reponse.json();
 
-        afficherSuggestions(donnees.features);
+        // La saisie a changé pendant la requête : résultat obsolète.
+        if (recherche !== champRechercheVille.value.trim()) {
+            return;
+        }
+
+        villesSuggerees = donnees.features ?? [];
+        rafraichirSuggestions();
 
     } catch (erreur) {
 
@@ -59,24 +166,108 @@ async function rechercherVilles(recherche) {
             erreur
         );
 
-        suggestionsVilles.innerHTML = "";
+        villesSuggerees = [];
+        rafraichirSuggestions();
 
     }
 }
 
 
 // ------------------------------------------------------------
-// AFFICHAGE DES SUGGESTIONS
+// ÉLÉMENTS D'AFFICHAGE
 // ------------------------------------------------------------
 
+function ajouterTitreSection(texte) {
+    const titre = document.createElement("div");
+    titre.className = "suggestions-titre";
+    titre.textContent = texte;
+    suggestionsVilles.appendChild(titre);
+}
 
-function afficherSuggestions(resultats) {
+function creerBoutonEtoile(centre) {
 
+    const bouton = document.createElement("button");
+
+    bouton.type = "button";
+    bouton.className = "btn-favori";
+    bouton.dataset.cle = centre.cle;
+    bouton.dataset.nom = centre.name ?? "";
+
+    mettreAJourBoutonFavori(bouton);
+
+    bouton.addEventListener("click", (evenement) => {
+
+        // Évite de "cliquer" aussi sur la ligne (déplacement de la carte)
+        // et de fermer la liste.
+        evenement.stopPropagation();
+
+        basculerFavori(centre.cle);
+        rafraichirSuggestions();
+
+    });
+
+    return bouton;
+}
+
+function ajouterLigneCentre(centre) {
+
+    const ligne = document.createElement("div");
+    ligne.className = "suggestion-centre";
+
+    const texte = document.createElement("div");
+    texte.className = "suggestion-texte";
+
+    const nom = document.createElement("strong");
+    nom.textContent = `🏠 ${centre.name ?? "Centre sans nom"}`;
+
+    const distance = distanceVersCentre(centre);
+
+    const details = document.createElement("span");
+    details.textContent = [
+        centre.address,
+        distance !== null ? `à ${formaterDistance(distance)}` : null
+    ].filter(Boolean).join(" · ");
+
+    texte.appendChild(nom);
+    texte.appendChild(details);
+
+    ligne.appendChild(texte);
+    ligne.appendChild(creerBoutonEtoile(centre));
+
+    ligne.addEventListener("click", () => allerVersCentre(centre));
+
+    suggestionsVilles.appendChild(ligne);
+}
+
+// Centre la carte sur un centre et ouvre sa fenêtre d'informations.
+function allerVersCentre(centre) {
+
+    const marqueur = marqueursCentres.get(centre.cle);
+
+    champRechercheVille.value = centre.name ?? "";
     suggestionsVilles.innerHTML = "";
+    villesSuggerees = [];
 
-    // --------------------------------------------------------
-    // SUPPRESSION DES DOUBLONS
-    // --------------------------------------------------------
+    if (marqueur) {
+        map.once("moveend", () => marqueur.openPopup());
+    }
+
+    map.flyTo(
+        [centre.latitude, centre.longitude],
+        16,
+        {
+            animate: true,
+            duration: 1.5
+        }
+    );
+}
+
+
+// ------------------------------------------------------------
+// VILLES : SUPPRESSION DES DOUBLONS ET AFFICHAGE
+// ------------------------------------------------------------
+
+function filtrerVillesUniques(resultats) {
 
     const villesUniques = new Map();
 
@@ -102,14 +293,7 @@ function afficherSuggestions(resultats) {
 
         // Normalisation du nom pour éviter les différences
         // liées aux majuscules ou aux accents.
-        const nomNormalise = nom
-            .normalize("NFD")
-            .replace(/[\u0300-\u036f]/g, "")
-            .trim()
-            .toLowerCase();
-
-        // Une ville est identifiée par son nom et son département.
-        const cle = `${nomNormalise}-${departement.toLowerCase()}`;
+        const cle = `${normaliserTexte(nom)}-${departement.toLowerCase()}`;
 
         const resultatExistant = villesUniques.get(cle);
 
@@ -127,64 +311,116 @@ function afficherSuggestions(resultats) {
 
     });
 
+    return [...villesUniques.values()];
+}
 
-    // --------------------------------------------------------
-    // AFFICHAGE DES SUGGESTIONS UNIQUES
-    // --------------------------------------------------------
+function ajouterLigneVille(resultat) {
 
-    villesUniques.forEach(resultat => {
+    const proprietes = resultat.properties;
 
-        const proprietes = resultat.properties;
+    const nom = proprietes.name ?? "Ville inconnue";
+    const codePostal = proprietes.postcode ?? "";
+    const departement = proprietes.state ?? "";
 
-        const nom = proprietes.name ?? "Ville inconnue";
-        const codePostal = proprietes.postcode ?? "";
-        const departement = proprietes.state ?? "";
+    const suggestion = document.createElement("div");
 
-        const suggestion = document.createElement("div");
+    suggestion.className = "suggestion-ville";
 
-        suggestion.className = "suggestion-ville";
+    const nomVille = document.createElement("strong");
+    nomVille.textContent = nom;
 
-        const nomVille = document.createElement("strong");
-        nomVille.textContent = nom;
+    const informations = document.createElement("span");
 
-        const informations = document.createElement("span");
+    informations.textContent = [
+        codePostal,
+        departement
+    ].filter(Boolean).join(" - ");
 
-        informations.textContent = [
-            codePostal,
-            departement
-        ].filter(Boolean).join(" - ");
+    suggestion.appendChild(nomVille);
+    suggestion.appendChild(informations);
 
-        suggestion.appendChild(nomVille);
-        suggestion.appendChild(informations);
+    // Déplacement vers la ville sélectionnée.
+    suggestion.addEventListener("click", () => {
 
-        // Déplacement vers la ville sélectionnée.
-        suggestion.addEventListener("click", () => {
+        const [longitude, latitude] =
+            resultat.geometry.coordinates;
 
-            const [longitude, latitude] =
-                resultat.geometry.coordinates;
+        map.flyTo(
+            [latitude, longitude],
+            13,
+            {
+                animate: true,
+                duration: 1.5
+            }
+        );
 
-            map.flyTo(
-                [latitude, longitude],
-                13,
-                {
-                    animate: true,
-                    duration: 1.5
-                }
-            );
+        champRechercheVille.value =
+            `${nom} ${codePostal}`.trim();
 
-            champRechercheVille.value =
-                `${nom} ${codePostal}`.trim();
-
-            suggestionsVilles.innerHTML = "";
-
-        });
-
-        suggestionsVilles.appendChild(suggestion);
+        suggestionsVilles.innerHTML = "";
+        villesSuggerees = [];
 
     });
 
+    suggestionsVilles.appendChild(suggestion);
 }
 
+
+// ------------------------------------------------------------
+// LISTE COMPLÈTE : FAVORIS > CENTRES > VILLES
+// ------------------------------------------------------------
+
+function rafraichirSuggestions() {
+
+    suggestionsVilles.innerHTML = "";
+
+    const requete = normaliserTexte(champRechercheVille.value);
+    const favoris = lireFavoris();
+
+    const correspond = (centre) =>
+        requete === "" ||
+        normaliserTexte(`${centre.name} ${centre.address ?? ""}`)
+            .includes(requete);
+
+    // Favoris : les plus proches d'abord si la position est connue,
+    // sinon par ordre alphabétique.
+    const centresFavoris = centresCharges
+        .filter(c => favoris.includes(c.cle) && correspond(c))
+        .sort((a, b) => {
+            const da = distanceVersCentre(a);
+            const db = distanceVersCentre(b);
+            if (da !== null && db !== null) {
+                return da - db;
+            }
+            return String(a.name).localeCompare(String(b.name), "fr");
+        });
+
+    // Autres centres : seulement quand l'utilisateur tape quelque chose.
+    const autresCentres = requete === ""
+        ? []
+        : centresCharges
+            .filter(c => !favoris.includes(c.cle) && correspond(c))
+            .slice(0, 5);
+
+    if (centresFavoris.length > 0) {
+        ajouterTitreSection("★ Mes favoris");
+        centresFavoris.forEach(ajouterLigneCentre);
+    }
+
+    if (autresCentres.length > 0) {
+        ajouterTitreSection("Centres");
+        autresCentres.forEach(ajouterLigneCentre);
+    }
+
+    const villes = filtrerVillesUniques(villesSuggerees);
+
+    if (villes.length > 0) {
+        if (suggestionsVilles.childElementCount > 0) {
+            ajouterTitreSection("Villes");
+        }
+        villes.forEach(ajouterLigneVille);
+    }
+}
 
 
 // ------------------------------------------------------------
@@ -197,9 +433,12 @@ champRechercheVille.addEventListener("input", () => {
 
     clearTimeout(temporisationRecherche);
 
-    suggestionsVilles.innerHTML = "";
+    villesSuggerees = [];
 
-    // Il faut au moins 3 caractères.
+    // Favoris et centres : réponse immédiate, sans réseau.
+    rafraichirSuggestions();
+
+    // Villes : il faut au moins 3 caractères.
     if (recherche.length < 3) {
         return;
     }
@@ -212,6 +451,9 @@ champRechercheVille.addEventListener("input", () => {
     }, 300);
 
 });
+
+// Champ vide + clic : on propose directement les favoris.
+champRechercheVille.addEventListener("focus", rafraichirSuggestions);
 
 
 // ------------------------------------------------------------
@@ -226,6 +468,40 @@ document.addEventListener("click", (e) => {
     ) {
         suggestionsVilles.innerHTML = "";
     }
+
+});
+
+
+// ------------------------------------------------------------
+// ÉTOILE DANS LA FENÊTRE D'INFORMATIONS D'UN CENTRE
+// ------------------------------------------------------------
+
+map.on("popupopen", (evenement) => {
+
+    const element = evenement.popup.getElement();
+    const bouton = element
+        ? element.querySelector(".btn-favori")
+        : null;
+
+    if (!bouton) {
+        return;
+    }
+
+    mettreAJourBoutonFavori(bouton);
+
+    bouton.addEventListener("click", (e) => {
+
+        e.stopPropagation();
+
+        basculerFavori(bouton.dataset.cle);
+        mettreAJourBoutonFavori(bouton);
+
+        // Si la liste de recherche est ouverte, on la met à jour.
+        if (suggestionsVilles.childElementCount > 0) {
+            rafraichirSuggestions();
+        }
+
+    });
 
 });
 
@@ -295,6 +571,114 @@ function echapperHTML(texte) {
 }
 
 // ============================================================
+// DEMANDES VALIDÉES PAR UN ADMINISTRATEUR
+// ============================================================
+// Quand un admin accepte une demande (page Demandes), elle reste
+// enregistrée dans Supabase avec le statut "approved" et ses
+// coordonnées. On la transforme ici pour qu'elle s'affiche comme
+// un centre ou un incendie normal. Si la fonction SQL n'est pas
+// installée, la carte fonctionne comme avant.
+
+let promesseSoumissions = null;
+
+function recupererSoumissionsApprouvees() {
+
+    if (!promesseSoumissions) {
+
+        promesseSoumissions = (async () => {
+
+            const { data, error } = await supabaseClient
+                .schema("sae")
+                .rpc("get_approved_submissions");
+
+            if (error) {
+                console.warn(
+                    "Demandes validées indisponibles :",
+                    error.message
+                );
+                return [];
+            }
+
+            return Array.isArray(data) ? data : [];
+
+        })();
+    }
+
+    return promesseSoumissions;
+}
+
+function coordonneesDeSoumission(soumission) {
+    const payload = soumission.payload ?? {};
+    return {
+        latitude: Number(payload.latitude),
+        longitude: Number(payload.longitude)
+    };
+}
+
+function convertirSoumissionEnCentre(soumission) {
+
+    const payload = soumission.payload ?? {};
+    const places = Number(payload.placesRefuge);
+    const capaciteConnue = Number.isFinite(places) && places >= 0;
+
+    return {
+        id: `sub-${soumission.id}`,
+        name: payload.nomRefuge || "Refuge sans nom",
+        address: payload.locationLabel || payload.lieuRefuge || null,
+        ...coordonneesDeSoumission(soumission),
+        max_capacity: capaciteConnue ? places : null,
+        available_capacity: capaciteConnue ? places : null,
+        status: "Validé",
+        // Informations non demandées dans le formulaire : "non renseigné"
+        is_wheelchair_accessible: null,
+        accepts_pets: null,
+        has_restrooms: null,
+        has_food_service: null,
+        updated_at: payload.approvedAt || soumission.created_at
+    };
+}
+
+// Ramène le niveau d'urgence saisi vers ceux que la carte sait colorer.
+function normaliserGravite(valeur) {
+
+    const texte = normaliserTexte(valeur);
+
+    if (/(critique|critical|extreme|tres (eleve|grave))/.test(texte)) return "critique";
+    if (/(eleve|haut|high|fort|grave|important)/.test(texte)) return "élevé";
+    if (/(moyen|modere|moderate|medium)/.test(texte)) return "moyen";
+    if (/(faible|bas|low|leger|mineur)/.test(texte)) return "faible";
+
+    return valeur ?? "";
+}
+
+function convertirSoumissionEnIncendie(soumission) {
+
+    const payload = soumission.payload ?? {};
+
+    return {
+        id: String(soumission.id).slice(0, 8),
+        ...coordonneesDeSoumission(soumission),
+        severity: normaliserGravite(payload.niveauUrgence),
+        status: "Signalement validé",
+        municipality_name:
+            payload.locationLabel ||
+            payload.lieuIncident ||
+            "Commune inconnue",
+        started_at: soumission.created_at,
+        ended_at: null,
+        radius_meters: null
+    };
+}
+
+// "Oui" / "Non" / "Non renseigné" (quand l'information n'existe pas)
+function ouiNon(valeur) {
+    if (valeur === true) return "Oui";
+    if (valeur === false) return "Non";
+    return "Non renseigné";
+}
+
+
+// ============================================================
 // CHARGEMENT DES CENTRES D'HÉBERGEMENT
 // ============================================================
 
@@ -305,16 +689,23 @@ async function chargerCentres() {
         .schema("sae")
         .rpc("get_shelters");
 
-    // Gestion des erreurs
+    // Gestion des erreurs : on continue quand même avec les demandes validées
     if (error) {
         console.error(
             "Erreur lors du chargement des centres :",
             error
         );
-        return;
     }
 
     console.log("Centres récupérés :", data);
+
+    // Refuges proposés par les utilisateurs et validés par un admin
+    const soumissions = await recupererSoumissionsApprouvees();
+    const centresApprouves = soumissions
+        .filter(s => s.type === "refuge")
+        .map(convertirSoumissionEnCentre);
+
+    const tousLesCentres = [...(error ? [] : (data ?? [])), ...centresApprouves];
 
 
     // --------------------------------------------------------
@@ -325,13 +716,15 @@ async function chargerCentres() {
     // par exemple après la géolocalisation de l'utilisateur,
     // on supprime les anciens marqueurs avant de les recréer.
     centresLayer.clearLayers();
+    marqueursCentres.clear();
+    centresCharges = [];
 
 
     // --------------------------------------------------------
     // PARCOURS DES CENTRES
     // --------------------------------------------------------
 
-    data.forEach(centre => {
+    tousLesCentres.forEach(centre => {
 
         console.log("Centre :", centre.name);
         console.log("Latitude :", centre.latitude);
@@ -351,14 +744,24 @@ async function chargerCentres() {
         }
 
 
+        // Identifiant stable du centre (sert aux favoris)
+        const cle = cleCentre(centre);
+        centresCharges.push({ ...centre, cle });
+
+
         // ----------------------------------------------------
         // COULEUR DU CENTRE
         // ----------------------------------------------------
 
         let couleur;
 
+        // Capacité inconnue (refuge validé sans nombre de places)
+        if (centre.max_capacity == null || centre.available_capacity == null) {
+            couleur = "gray";
+        }
+
         // Centre complet
-        if (centre.available_capacity <= 0) {
+        else if (centre.available_capacity <= 0) {
             couleur = "red";
         }
 
@@ -415,11 +818,18 @@ async function chargerCentres() {
             <div class="popup-centre-contenu">
 
                 <div class="popup-centre-titre">
-                    🏠 ${centre.name}
+                    🏠 ${echapperHTML(centre.name)}
+                    <button
+                        type="button"
+                        class="btn-favori"
+                        data-cle="${echapperHTML(cle)}"
+                        data-nom="${echapperHTML(centre.name)}"
+                        aria-pressed="false"
+                    >☆</button>
                 </div>
 
                 <div class="popup-centre-adresse">
-                    📍 ${centre.address ?? "Adresse indisponible"}
+                    📍 ${echapperHTML(centre.address ?? "Adresse indisponible")}
                 </div>
 
                 <div class="popup-centre-infos">
@@ -432,42 +842,42 @@ async function chargerCentres() {
                     <div class="popup-info">
                         <span>Places disponibles</span>
                         <strong>
-                            ${centre.available_capacity ?? 0}
+                            ${centre.available_capacity ?? "?"}
                             /
-                            ${centre.max_capacity ?? 0}
+                            ${centre.max_capacity ?? "?"}
                         </strong>
                     </div>
 
                     <div class="popup-info">
                         <span>État</span>
-                        <strong>${centre.status ?? "Inconnu"}</strong>
+                        <strong>${echapperHTML(centre.status ?? "Inconnu")}</strong>
                     </div>
 
                     <div class="popup-info">
                         <span>♿ PMR</span>
                         <strong>
-                            ${centre.is_wheelchair_accessible ? "Oui" : "Non"}
+                            ${ouiNon(centre.is_wheelchair_accessible)}
                         </strong>
                     </div>
 
                     <div class="popup-info">
                         <span>🐶 Animaux</span>
                         <strong>
-                            ${centre.accepts_pets ? "Oui" : "Non"}
+                            ${ouiNon(centre.accepts_pets)}
                         </strong>
                     </div>
 
                     <div class="popup-info">
                         <span>🚿 Sanitaires</span>
                         <strong>
-                            ${centre.has_restrooms ? "Oui" : "Non"}
+                            ${ouiNon(centre.has_restrooms)}
                         </strong>
                     </div>
 
                     <div class="popup-info">
                         <span>🍽️ Restauration</span>
                         <strong>
-                            ${centre.has_food_service ? "Oui" : "Non"}
+                            ${ouiNon(centre.has_food_service)}
                         </strong>
                     </div>
 
@@ -528,8 +938,14 @@ async function chargerCentres() {
 
         // Ajout du marqueur dans le groupe des centres
         centresLayer.addLayer(marqueurCentre);
+        marqueursCentres.set(cle, marqueurCentre);
 
     });
+
+    // Les favoris / centres de la recherche sont à jour
+    if (suggestionsVilles.childElementCount > 0) {
+        rafraichirSuggestions();
+    }
 }
 // ============================================================
 // CHARGEMENT DES INCENDIES
@@ -542,16 +958,23 @@ async function chargerIncendies() {
         .schema("sae")
         .rpc("get_fires");
 
-    // Gestion des erreurs
+    // Gestion des erreurs : on continue quand même avec les signalements validés
     if (error) {
         console.error(
             "Erreur lors du chargement des incendies :",
             error
         );
-        return;
     }
 
     console.log("Incendies récupérés :", data);
+
+    // Signalements de feu validés par un admin
+    const soumissions = await recupererSoumissionsApprouvees();
+    const incendiesApprouves = soumissions
+        .filter(s => s.type === "feu")
+        .map(convertirSoumissionEnIncendie);
+
+    const tousLesIncendies = [...(error ? [] : (data ?? [])), ...incendiesApprouves];
 
 
     // --------------------------------------------------------
@@ -566,7 +989,7 @@ async function chargerIncendies() {
     // PARCOURS DES INCENDIES
     // --------------------------------------------------------
 
-    data.forEach(incendie => {
+    tousLesIncendies.forEach(incendie => {
 
         console.log("Incendie :", incendie.id);
         console.log("Latitude :", incendie.latitude);

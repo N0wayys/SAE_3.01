@@ -1,0 +1,143 @@
+/* ============================================================
+   Compléments pour les pages admin : Demandes, Stats, Utilisateurs
+   Chargé APRÈS styleAdmin.css. Les blocs ont leur propre fond
+   sombre, donc lisibles quel que soit le thème de la page.
+   ============================================================ */
+
+/* ---------- Stats : cartes de chiffres ---------- */
+#stats h3, #utilisateurs h3 { margin: 28px 0 12px; }
+
+.stats-grille {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+    gap: 14px;
+}
+
+.stat-card {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 16px 18px;
+    background: #1c2a24;
+    color: #e8efe9;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-top: 3px solid #ff6b2c;
+    border-radius: 10px;
+}
+
+.stat-card-titre { font-size: 0.85rem; opacity: 0.75; }
+.stat-card-valeur { font-size: 1.9rem; line-height: 1.1; color: #ff6b2c; }
+.stat-card-detail { font-size: 0.8rem; opacity: 0.65; }
+
+/* ---------- Stats : graphiques ---------- */
+.stats-graphiques {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+    gap: 14px;
+    margin-top: 18px;
+}
+
+.graphique-carte {
+    padding: 16px;
+    background: #1c2a24;
+    color: #e8efe9;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 10px;
+}
+
+.graphique-carte h4 { margin: 0 0 12px; font-size: 0.95rem; }
+.graphique-large { grid-column: 1 / -1; }
+.graphique-zone { position: relative; height: 240px; }
+
+/* ---------- Stats : quotas ---------- */
+.quotas {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding: 18px;
+    background: #1c2a24;
+    color: #e8efe9;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 10px;
+}
+
+.quota-entete { display: flex; justify-content: space-between; gap: 12px; margin-bottom: 6px; font-size: 0.9rem; flex-wrap: wrap; }
+.quota-barre { height: 12px; background: rgba(255, 255, 255, 0.1); border-radius: 999px; overflow: hidden; }
+.quota-remplissage { height: 100%; background: #4caf7d; border-radius: 999px; transition: width 0.4s ease; }
+.quota[data-etat="attention"] .quota-remplissage { background: #f5b301; }
+.quota[data-etat="danger"] .quota-remplissage { background: #e5484d; }
+
+/* ---------- Messages ---------- */
+.stats-alerte, .stats-erreur {
+    margin: 14px 0;
+    padding: 12px 16px;
+    border-radius: 8px;
+    border: 1px solid;
+}
+.stats-alerte { background: #4a3a05; color: #ffe08a; border-color: #f5b301; }
+.stats-erreur { background: #4a1d1f; color: #ffb4b6; border-color: #e5484d; }
+.stats-note { margin: 10px 0; font-size: 0.85rem; opacity: 0.8; }
+
+.stats-actions { margin-bottom: 10px; }
+.stats-bouton {
+    padding: 8px 14px;
+    background: #1c2a24;
+    color: #e8efe9;
+    border: 1px solid #ff6b2c;
+    border-radius: 8px;
+    cursor: pointer;
+    font: inherit;
+}
+.stats-bouton:hover { background: #ff6b2c; color: #fff; }
+
+/* ---------- Utilisateurs ---------- */
+.champ-recherche-admin {
+    display: block;
+    width: 100%;
+    max-width: 420px;
+    margin: 6px 0 4px;
+    padding: 10px 12px;
+    font: inherit;
+    border: 1px solid #8a948f;
+    border-radius: 8px;
+}
+
+.tableau-defilant { overflow-x: auto; }
+
+.table-admin {
+    width: 100%;
+    border-collapse: collapse;
+    background: #1c2a24;
+    color: #e8efe9;
+    border-radius: 10px;
+    overflow: hidden;
+}
+.table-admin th, .table-admin td { padding: 10px 14px; text-align: left; white-space: nowrap; }
+.table-admin th { background: #14201a; font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.04em; }
+.table-admin tbody tr:nth-child(even) { background: rgba(255, 255, 255, 0.04); }
+.table-admin .col-nombre { text-align: center; }
+.badge-admin { padding: 2px 8px; background: #ff6b2c; color: #fff; border-radius: 999px; font-size: 0.8rem; font-weight: 700; }
+
+/* ---------- Demandes : localisation ---------- */
+.demande-localisation { margin-top: 14px; }
+.demande-localisation label { display: block; margin-bottom: 6px; font-weight: 700; }
+.demande-localisation-ligne { display: flex; gap: 8px; flex-wrap: wrap; }
+.demande-localisation-ligne input {
+    flex: 1 1 240px;
+    padding: 9px 12px;
+    font: inherit;
+    border: 1px solid #8a948f;
+    border-radius: 8px;
+}
+.btn-verifier-lieu {
+    padding: 9px 14px;
+    font: inherit;
+    cursor: pointer;
+    background: #1c2a24;
+    color: #e8efe9;
+    border: 1px solid #ff6b2c;
+    border-radius: 8px;
+}
+.btn-verifier-lieu:hover { background: #ff6b2c; color: #fff; }
+.demande-localisation-resultat { margin: 6px 0 0; font-size: 0.9rem; }
+.demande-localisation-resultat[data-etat="erreur"] { color: #e5484d; font-weight: 700; }
