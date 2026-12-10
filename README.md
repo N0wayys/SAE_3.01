@@ -8,7 +8,6 @@
 * **Application en ligne :** https://refuge-7vi.pages.dev/
 * **Dépôt GitHub :** https://github.com/N0wayys/SAE_3.01
 * **Identifiants de test :**
-  * *Compte Agent / Admin :* `admin@gmail.com` / `adminadmin`
   * *Compte Citoyen enregistré :* `user@gmail.com` / `useruser`
 
 ---
