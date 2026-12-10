@@ -1,15 +1,78 @@
 import { supabase, echapperHTML, urlSure, exigerAdmin, formaterDate } from './admin-common.js';
 
-const PHOTON_URL = 'https://photon.komoot.io/api/';
-
 // Données des demandes affichées, et localisation validée pour chacune.
 const demandesParId = new Map();
 const localisations = new Map();
 
 // ------------------------------------------------------------
 // Géocodage : adresse / ville  ->  latitude + longitude
+// Plusieurs services sont essayés à la suite : si l'un est en panne
+// ou bloqué (réseau, bloqueur de pub...), le suivant prend le relais.
 // Accepte aussi directement "49.8941, 2.2958".
 // ------------------------------------------------------------
+const DELAI_MAX_MS = 8000;
+
+async function recupererJSON(url) {
+    const controleur = new AbortController();
+    const minuteur = setTimeout(() => controleur.abort(), DELAI_MAX_MS);
+    try {
+        const reponse = await fetch(url, { signal: controleur.signal });
+        if (!reponse.ok) throw new Error(`HTTP ${reponse.status}`);
+        return await reponse.json();
+    } finally {
+        clearTimeout(minuteur);
+    }
+}
+
+const SERVICES_GEOCODAGE = [
+    {
+        // API officielle des adresses françaises (gratuite, sans clé)
+        nom: 'adresse.data.gouv.fr',
+        async chercher(texte) {
+            const url = new URL('https://api-adresse.data.gouv.fr/search/');
+            url.search = new URLSearchParams({ q: texte, limit: '1' });
+            const resultat = (await recupererJSON(url)).features?.[0];
+            // Score trop faible : mauvaise correspondance, on laisse la main au service suivant.
+            if (!resultat || (resultat.properties.score ?? 1) < 0.5) return null;
+            const [longitude, latitude] = resultat.geometry.coordinates;
+            return { latitude, longitude, label: resultat.properties.label || texte };
+        }
+    },
+    {
+        // OpenStreetMap (même service que la recherche de villes de la carte)
+        nom: 'Photon',
+        async chercher(texte) {
+            const url = new URL('https://photon.komoot.io/api/');
+            url.search = new URLSearchParams({
+                q: texte, limit: '1', lang: 'fr', lat: '49.8941', lon: '2.2958'
+            });
+            const resultat = (await recupererJSON(url)).features?.[0];
+            if (!resultat) return null;
+            const [longitude, latitude] = resultat.geometry.coordinates;
+            const p = resultat.properties;
+            const label = [p.name, p.postcode, p.city && p.city !== p.name ? p.city : null]
+                .filter(Boolean).join(', ');
+            return { latitude, longitude, label: label || texte };
+        }
+    },
+    {
+        nom: 'Nominatim',
+        async chercher(texte) {
+            const url = new URL('https://nominatim.openstreetmap.org/search');
+            url.search = new URLSearchParams({
+                q: texte, format: 'jsonv2', limit: '1', 'accept-language': 'fr'
+            });
+            const resultat = (await recupererJSON(url))?.[0];
+            if (!resultat) return null;
+            return {
+                latitude: Number(resultat.lat),
+                longitude: Number(resultat.lon),
+                label: String(resultat.display_name || texte).split(',').slice(0, 3).join(', ')
+            };
+        }
+    }
+];
+
 async function geocoder(texte) {
     const coordonnees = texte.match(
         /^\s*(-?\d{1,2}(?:\.\d+)?)\s*[,;]\s*(-?\d{1,3}(?:\.\d+)?)\s*$/
@@ -24,24 +87,27 @@ async function geocoder(texte) {
         return null;
     }
 
-    const url = new URL(PHOTON_URL);
-    url.search = new URLSearchParams({
-        q: texte, limit: '1', lang: 'fr', lat: '49.8941', lon: '2.2958'
-    });
+    let servicesEnPanne = 0;
 
-    const reponse = await fetch(url);
-    if (!reponse.ok) throw new Error('Service de géocodage indisponible');
+    for (const service of SERVICES_GEOCODAGE) {
+        try {
+            const resultat = await service.chercher(texte);
+            if (resultat) return resultat;
+        } catch (erreur) {
+            servicesEnPanne++;
+            console.warn(`Géocodage « ${service.nom} » indisponible :`, erreur.message);
+        }
+    }
 
-    const donnees = await reponse.json();
-    const resultat = donnees.features?.[0];
-    if (!resultat) return null;
+    // Aucun service n'a répondu (≠ lieu introuvable)
+    if (servicesEnPanne === SERVICES_GEOCODAGE.length) {
+        throw new Error(
+            'aucun service de localisation n’est joignable (réseau ou bloqueur de contenu ?). ' +
+            'Vous pouvez saisir directement « latitude, longitude ».'
+        );
+    }
 
-    const [longitude, latitude] = resultat.geometry.coordinates;
-    const p = resultat.properties;
-    const label = [p.name, p.postcode, p.city && p.city !== p.name ? p.city : null]
-        .filter(Boolean).join(', ');
-
-    return { latitude, longitude, label: label || texte };
+    return null;
 }
 
 function afficherLocalisation(id, texte, ok = true) {
