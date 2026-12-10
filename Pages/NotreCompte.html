@@ -49,7 +49,7 @@
                     <div>
                         <p class="account-eyebrow">VOTRE PROFIL</p>
                         <h2 id="profile-title">Votre compte</h2>
-                        <p class="profile-member">Membre depuis le 12 mars 2025</p>
+                        <p class="profile-member" id="profile-member-since">Membre depuis le …</p>
                     </div>
                 </div>
 
@@ -64,11 +64,11 @@
 
                 <div class="account-stats" aria-label="Statistiques du compte">
                     <div class="account-stat">
-                        <strong>12</strong>
+                        <strong id="stat-fires">…</strong>
                         <span>Feux déclarés</span>
                     </div>
                     <div class="account-stat">
-                        <strong>1 an</strong>
+                        <strong id="stat-duration">…</strong>
                         <span>Sur Refuge</span>
                     </div>
                 </div>
@@ -97,9 +97,11 @@
                         </div>
                     </div>
                     <label for="account-password">Nouveau mot de passe</label>
-                    <input id="account-password" type="password" placeholder="Nouveau mot de passe">
-                    <button class="account-button account-button-secondary" type="button">Modifier le mot de passe</button>
-                    <p class="account-placeholder">Placeholder : ces champs ne sont pas encore connectés.</p>
+                    <input id="account-password" type="password" placeholder="Nouveau mot de passe" autocomplete="new-password">
+                    <label for="account-password-confirm">Confirmer le mot de passe</label>
+                    <input id="account-password-confirm" type="password" placeholder="Confirmer le mot de passe" autocomplete="new-password">
+                    <button class="account-button account-button-secondary" type="button" id="btn-change-password">Modifier le mot de passe</button>
+                    <p class="account-placeholder" id="password-message" role="status" aria-live="polite">8 caractères minimum.</p>
                 </section>
 
                 <section class="account-logout">
