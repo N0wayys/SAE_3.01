@@ -141,3 +141,73 @@
 .btn-verifier-lieu:hover { background: #ff6b2c; color: #fff; }
 .demande-localisation-resultat { margin: 6px 0 0; font-size: 0.9rem; }
 .demande-localisation-resultat[data-etat="erreur"] { color: #e5484d; font-weight: 700; }
+
+/* ---------- Tableau de bord (Admin.html) ---------- */
+.admin-dashboard { width: 100%; }
+.admin-dashboard h3 { margin: 28px 0 12px; }
+
+.admin-nav-grille {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: 14px;
+}
+
+.admin-nav-carte {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 18px;
+    background: #1c2a24;
+    color: #e8efe9;
+    text-decoration: none;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-left: 4px solid #ff6b2c;
+    border-radius: 10px;
+    transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+}
+
+.admin-nav-carte:hover,
+.admin-nav-carte:focus-visible {
+    transform: translateY(-2px);
+    border-color: #ff6b2c;
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.25);
+}
+
+.admin-nav-carte:focus-visible { outline: 2px solid #ff6b2c; outline-offset: 2px; }
+
+.admin-nav-icone {
+    flex: 0 0 48px;
+    width: 48px;
+    height: 48px;
+    display: grid;
+    place-items: center;
+    font-size: 1.3rem;
+    color: #ff6b2c;
+    background: rgba(255, 107, 44, 0.15);
+    border-radius: 12px;
+}
+
+.admin-nav-texte h4 {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin: 0 0 4px;
+    font-size: 1.05rem;
+}
+
+.admin-nav-texte p { margin: 0; font-size: 0.88rem; opacity: 0.75; }
+.admin-nav-fleche { margin-left: auto; opacity: 0.5; transition: transform 0.15s ease; }
+.admin-nav-carte:hover .admin-nav-fleche { transform: translateX(4px); opacity: 1; }
+
+.admin-badge {
+    display: inline-block;
+    padding: 2px 10px;
+    font-size: 0.75rem;
+    font-weight: 700;
+    color: #fff;
+    background: #ff6b2c;
+    border-radius: 999px;
+}
+.admin-badge-alerte { color: #3a2c00; background: #f5b301; }
+.admin-badge[hidden] { display: none; }

@@ -1,4 +1,4 @@
-import { supabase, exigerAdmin, echapperHTML, formaterOctets, formaterDate } from './admin-common.js';
+import { supabase, exigerAdmin, echapperHTML, formaterOctets, formaterDate, LIMITES, SEUIL_ALERTE } from './admin-common.js';
 
 // ============================================================
 // RÉGLAGES
@@ -6,16 +6,6 @@ import { supabase, exigerAdmin, echapperHTML, formaterOctets, formaterDate } fro
 
 // Worker Cloudflare qui renvoie les statistiques de visites.
 const URL_WORKER = 'https://stats.mainnemare-n.workers.dev/';
-
-// Limites du plan GRATUIT de Supabase. À modifier si le plan change.
-const LIMITES = {
-    baseDeDonnees: 500 * 1024 * 1024,   // 500 Mo
-    stockage: 1024 * 1024 * 1024,       // 1 Go
-    utilisateursActifs: 50000           // 50 000 utilisateurs actifs / mois
-};
-
-// Au-delà de ce pourcentage d'une limite, une alerte s'affiche.
-const SEUIL_ALERTE = 0.8;
 
 const conteneur = document.getElementById('stats');
 let graphiques = [];

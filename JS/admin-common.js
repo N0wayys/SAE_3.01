@@ -9,6 +9,16 @@ export const supabase = createClient(
     'sb_publishable_GTvlbUaX7zWElP3Oy6vlqg_g8092Mfw'
 );
 
+// Limites du plan GRATUIT de Supabase (jauges de quota). À modifier si le plan change.
+export const LIMITES = {
+    baseDeDonnees: 500 * 1024 * 1024,   // 500 Mo
+    stockage: 1024 * 1024 * 1024,       // 1 Go
+    utilisateursActifs: 50000           // 50 000 utilisateurs actifs / mois
+};
+
+// Au-delà de ce pourcentage d'une limite, une alerte s'affiche.
+export const SEUIL_ALERTE = 0.8;
+
 // Échappe le texte avant de l'insérer dans du HTML.
 // INDISPENSABLE : les demandes sont écrites par des utilisateurs.
 export function echapperHTML(texte) {

@@ -26,25 +26,6 @@ function formatDuration(start, end) {
   return "Aujourd'hui";
 }
 
-// Position actuelle de l'utilisateur (null si refusée ou indisponible).
-// Sert à localiser un signalement de feu quand aucun lieu n'est saisi.
-function demanderPositionActuelle() {
-  return new Promise((resolve) => {
-    if (!navigator.geolocation) {
-      resolve(null);
-      return;
-    }
-    navigator.geolocation.getCurrentPosition(
-      (position) => resolve({
-        latitude: position.coords.latitude,
-        longitude: position.coords.longitude
-      }),
-      () => resolve(null),
-      { timeout: 8000, maximumAge: 60000 }
-    );
-  });
-}
-
 function redirectToAccountPage(event) {
   event.preventDefault();
   const accountPage = event.currentTarget.href.replace('NotreCompte.html', '');
@@ -388,11 +369,8 @@ document.addEventListener('DOMContentLoaded', async function() {
           const description = document.getElementById('description-incident').value;
           const photoInput = document.getElementById('photo-incident');
 
-          // Lieu du feu : champ texte optionnel #lieu-incident. S'il est absent ou vide,
-          // on utilise la position GPS (si l'utilisateur l'autorise). L'admin vérifie ensuite le lieu.
-          const lieuInput = document.getElementById('lieu-incident');
-          const lieuIncident = lieuInput ? lieuInput.value.trim() : '';
-          const coordonnees = lieuIncident ? null : await demanderPositionActuelle();
+          // Ville / lieu du feu : l'administrateur le vérifie et le localise avant publication.
+          const lieuIncident = document.getElementById('lieu-incident').value.trim();
 
           let photoUrl = null;
           try {
@@ -418,13 +396,13 @@ document.addEventListener('DOMContentLoaded', async function() {
             // Enregistrement dans la table de modération "pending_submissions"
             const { error } = await supabase.schema('sae').from('pending_submissions').insert([{
               user_id: currentUser.id,
+              created_at: new Date().toISOString(),
               type: 'feu',
               payload: {
                 typeIncident,
                 niveauUrgence,
                 description,
                 lieuIncident,
-                ...(coordonnees || {}),
                 photoUrl
               },
               status: 'pending'
@@ -482,6 +460,7 @@ document.addEventListener('DOMContentLoaded', async function() {
 
             const { error } = await supabase.schema('sae').from('pending_submissions').insert([{
               user_id: currentUser.id,
+              created_at: new Date().toISOString(),
               type: 'refuge',
               payload: {
                 nomRefuge,
