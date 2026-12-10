@@ -211,3 +211,11 @@
 }
 .admin-badge-alerte { color: #3a2c00; background: #f5b301; }
 .admin-badge[hidden] { display: none; }
+
+/* ---------- Demandes : contrôle du lieu trouvé ---------- */
+.demande-localisation-lien { display: inline-block; margin-top: 4px; font-size: 0.9rem; color: #ff6b2c; }
+.demande-localisation-lien[hidden] { display: none; }
+.demande-candidats { margin-top: 10px; }
+.demande-candidats[hidden] { display: none; }
+.demande-candidats label { display: block; margin-bottom: 4px; font-size: 0.9rem; font-weight: 700; }
+.demande-candidats select { width: 100%; padding: 9px 12px; font: inherit; border: 1px solid #8a948f; border-radius: 8px; }

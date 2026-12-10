@@ -2,12 +2,14 @@ import { supabase, echapperHTML, urlSure, exigerAdmin, formaterDate } from './ad
 
 // Données des demandes affichées, et localisation validée pour chacune.
 const demandesParId = new Map();
-const localisations = new Map();
+const localisations = new Map();   // id -> lieu choisi
+const candidatsParId = new Map();  // id -> lieux possibles
 
 // ------------------------------------------------------------
-// Géocodage : adresse / ville  ->  latitude + longitude
-// Plusieurs services sont essayés à la suite : si l'un est en panne
-// ou bloqué (réseau, bloqueur de pub...), le suivant prend le relais.
+// Géocodage : adresse / ville  ->  liste de lieux possibles
+// Un nom comme "Beauvais" existe à plusieurs endroits : on renvoie
+// jusqu'à 5 lieux (avec département) pour que l'admin choisisse.
+// Plusieurs services sont essayés à la suite si l'un est en panne.
 // Accepte aussi directement "49.8941, 2.2958".
 // ------------------------------------------------------------
 const DELAI_MAX_MS = 8000;
@@ -24,35 +26,48 @@ async function recupererJSON(url) {
     }
 }
 
+// API officielle des adresses françaises (gratuite, sans clé)
+async function rechercheBAN(texte, { communesSeulement, scoreMin }) {
+    const url = new URL('https://api-adresse.data.gouv.fr/search/');
+    const parametres = { q: texte, limit: '5' };
+    if (communesSeulement) parametres.type = 'municipality';
+    url.search = new URLSearchParams(parametres);
+
+    const donnees = await recupererJSON(url);
+    return (donnees.features ?? [])
+        .filter((f) => (f.properties.score ?? 1) >= scoreMin)
+        .map((f) => {
+            const [longitude, latitude] = f.geometry.coordinates;
+            const contexte = f.properties.context ? ` — ${f.properties.context}` : '';
+            return { latitude, longitude, label: `${f.properties.label}${contexte}` };
+        });
+}
+
 const SERVICES_GEOCODAGE = [
     {
-        // API officielle des adresses françaises (gratuite, sans clé)
-        nom: 'adresse.data.gouv.fr',
-        async chercher(texte) {
-            const url = new URL('https://api-adresse.data.gouv.fr/search/');
-            url.search = new URLSearchParams({ q: texte, limit: '1' });
-            const resultat = (await recupererJSON(url)).features?.[0];
-            // Score trop faible : mauvaise correspondance, on laisse la main au service suivant.
-            if (!resultat || (resultat.properties.score ?? 1) < 0.5) return null;
-            const [longitude, latitude] = resultat.geometry.coordinates;
-            return { latitude, longitude, label: resultat.properties.label || texte };
-        }
+        // Un simple nom (sans chiffre ni virgule) : on cherche d'abord parmi les COMMUNES,
+        // pour ne pas tomber sur un lieu-dit ou une rue du même nom.
+        nom: 'adresse.data.gouv.fr (communes)',
+        accepte: (texte) => !/[\d,]/.test(texte),
+        chercher: (texte) => rechercheBAN(texte, { communesSeulement: true, scoreMin: 0.75 })
     },
     {
-        // OpenStreetMap (même service que la recherche de villes de la carte)
+        nom: 'adresse.data.gouv.fr',
+        chercher: (texte) => rechercheBAN(texte, { communesSeulement: false, scoreMin: 0.5 })
+    },
+    {
+        // OpenStreetMap : utile pour des lieux qui ne sont pas des adresses (forêt, col...)
         nom: 'Photon',
         async chercher(texte) {
             const url = new URL('https://photon.komoot.io/api/');
-            url.search = new URLSearchParams({
-                q: texte, limit: '1', lang: 'fr', lat: '49.8941', lon: '2.2958'
+            url.search = new URLSearchParams({ q: texte, limit: '5', lang: 'fr' });
+            const donnees = await recupererJSON(url);
+            return (donnees.features ?? []).map((f) => {
+                const [longitude, latitude] = f.geometry.coordinates;
+                const p = f.properties;
+                const label = [p.name, p.postcode, p.county || p.state].filter(Boolean).join(', ');
+                return { latitude, longitude, label: label || texte };
             });
-            const resultat = (await recupererJSON(url)).features?.[0];
-            if (!resultat) return null;
-            const [longitude, latitude] = resultat.geometry.coordinates;
-            const p = resultat.properties;
-            const label = [p.name, p.postcode, p.city && p.city !== p.name ? p.city : null]
-                .filter(Boolean).join(', ');
-            return { latitude, longitude, label: label || texte };
         }
     },
     {
@@ -60,19 +75,19 @@ const SERVICES_GEOCODAGE = [
         async chercher(texte) {
             const url = new URL('https://nominatim.openstreetmap.org/search');
             url.search = new URLSearchParams({
-                q: texte, format: 'jsonv2', limit: '1', 'accept-language': 'fr'
+                q: texte, format: 'jsonv2', limit: '5', 'accept-language': 'fr'
             });
-            const resultat = (await recupererJSON(url))?.[0];
-            if (!resultat) return null;
-            return {
-                latitude: Number(resultat.lat),
-                longitude: Number(resultat.lon),
-                label: String(resultat.display_name || texte).split(',').slice(0, 3).join(', ')
-            };
+            const donnees = await recupererJSON(url);
+            return (donnees ?? []).map((r) => ({
+                latitude: Number(r.lat),
+                longitude: Number(r.lon),
+                label: String(r.display_name || texte).split(',').slice(0, 4).join(', ')
+            }));
         }
     }
 ];
 
+// Retourne un tableau de lieux { latitude, longitude, label } (vide si introuvable).
 async function geocoder(texte) {
     const coordonnees = texte.match(
         /^\s*(-?\d{1,2}(?:\.\d+)?)\s*[,;]\s*(-?\d{1,3}(?:\.\d+)?)\s*$/
@@ -82,63 +97,112 @@ async function geocoder(texte) {
         const latitude = Number(coordonnees[1]);
         const longitude = Number(coordonnees[2]);
         if (Math.abs(latitude) <= 90 && Math.abs(longitude) <= 180) {
-            return { latitude, longitude, label: `${latitude}, ${longitude}` };
+            return [{ latitude, longitude, label: `${latitude}, ${longitude}` }];
         }
-        return null;
+        return [];
     }
 
-    let servicesEnPanne = 0;
+    let essayes = 0;
+    let enPanne = 0;
 
     for (const service of SERVICES_GEOCODAGE) {
+        if (service.accepte && !service.accepte(texte)) continue;
+        essayes++;
         try {
-            const resultat = await service.chercher(texte);
-            if (resultat) return resultat;
+            const lieux = await service.chercher(texte);
+            if (lieux.length > 0) return lieux.slice(0, 5);
         } catch (erreur) {
-            servicesEnPanne++;
+            enPanne++;
             console.warn(`Géocodage « ${service.nom} » indisponible :`, erreur.message);
         }
     }
 
     // Aucun service n'a répondu (≠ lieu introuvable)
-    if (servicesEnPanne === SERVICES_GEOCODAGE.length) {
+    if (essayes > 0 && enPanne === essayes) {
         throw new Error(
             'aucun service de localisation n’est joignable (réseau ou bloqueur de contenu ?). ' +
             'Vous pouvez saisir directement « latitude, longitude ».'
         );
     }
-
-    return null;
+    return [];
 }
 
+function lienCarte(lieu) {
+    return `https://www.openstreetmap.org/?mlat=${lieu.latitude}&mlon=${lieu.longitude}#map=13/${lieu.latitude}/${lieu.longitude}`;
+}
+
+// Simple message (et masque le lien de contrôle + la liste des choix).
 function afficherLocalisation(id, texte, ok = true) {
     const zone = document.getElementById(`locres-${id}`);
     if (!zone) return;
     zone.textContent = texte;
     zone.dataset.etat = ok ? 'ok' : 'erreur';
+    document.getElementById(`loclien-${id}`).hidden = true;
+    document.getElementById(`loccand-${id}`).hidden = true;
+}
+
+// Texte + lien "Voir sur la carte" pour le lieu actuellement choisi.
+function afficherResume(id) {
+    const lieu = localisations.get(id);
+    const zone = document.getElementById(`locres-${id}`);
+    const lien = document.getElementById(`loclien-${id}`);
+    if (!lieu || !zone || !lien) return;
+
+    zone.textContent = `📍 ${lieu.label} (${lieu.latitude.toFixed(4)}, ${lieu.longitude.toFixed(4)})`;
+    zone.dataset.etat = 'ok';
+    lien.href = lienCarte(lieu);
+    lien.hidden = false;
+}
+
+// Résultat d'une vérification : lieu proposé + liste déroulante s'il y a plusieurs choix.
+function afficherChoix(id) {
+    afficherResume(id);
+
+    const lieux = candidatsParId.get(id) ?? [];
+    const conteneur = document.getElementById(`loccand-${id}`);
+    conteneur.innerHTML = '';
+    conteneur.hidden = lieux.length <= 1;
+    if (lieux.length <= 1) return;
+
+    const etiquette = document.createElement('label');
+    etiquette.htmlFor = `loccand-select-${id}`;
+    etiquette.textContent = `${lieux.length} lieux possibles : choisissez le bon`;
+
+    const liste = document.createElement('select');
+    liste.id = `loccand-select-${id}`;
+    liste.className = 'select-lieu';
+    liste.dataset.id = id;
+    lieux.forEach((lieu, index) => {
+        const option = document.createElement('option');
+        option.value = String(index);
+        option.textContent = lieu.label;
+        liste.appendChild(option);
+    });
+
+    conteneur.append(etiquette, liste);
 }
 
 async function verifierLocalisation(id) {
     const champ = document.getElementById(`loc-${id}`);
     const texte = champ.value.trim();
     if (!texte) {
-        afficherLocalisation(id, 'Saisissez une adresse, une ville ou « latitude, longitude ».', false);
+        afficherLocalisation(id, 'Saisissez une ville, une adresse ou « latitude, longitude ».', false);
         return null;
     }
 
     afficherLocalisation(id, 'Recherche en cours…');
     try {
-        const resultat = await geocoder(texte);
-        if (!resultat) {
+        const lieux = await geocoder(texte);
+        if (lieux.length === 0) {
             localisations.delete(id);
+            candidatsParId.delete(id);
             afficherLocalisation(id, 'Lieu introuvable. Précisez l’adresse.', false);
             return null;
         }
-        localisations.set(id, resultat);
-        afficherLocalisation(
-            id,
-            `📍 ${resultat.label} (${resultat.latitude.toFixed(4)}, ${resultat.longitude.toFixed(4)})`
-        );
-        return resultat;
+        candidatsParId.set(id, lieux);
+        localisations.set(id, lieux[0]);
+        afficherChoix(id);
+        return lieux[0];
     } catch (erreur) {
         console.error(erreur);
         afficherLocalisation(id, 'Erreur de géocodage : ' + erreur.message, false);
@@ -212,6 +276,9 @@ function construireCarte(demande) {
         </div>
         <p class="demande-localisation-resultat" id="locres-${echapperHTML(id)}"
            aria-live="polite" data-etat="ok">${echapperHTML(infoLoc)}</p>
+        <a class="demande-localisation-lien" id="loclien-${echapperHTML(id)}" href="#"
+           target="_blank" rel="noopener noreferrer" hidden>Voir sur la carte ↗</a>
+        <div class="demande-candidats" id="loccand-${echapperHTML(id)}" hidden></div>
       </div>
 
       <div class="demande-actions">
@@ -241,14 +308,21 @@ async function gererDemande(id, nouveauStatut, container) {
     if (nouveauStatut === 'approved') {
         // Il faut une position pour pouvoir afficher la demande sur la carte.
         let loc = localisations.get(id);
-        if (!loc) loc = await verifierLocalisation(id);
         if (!loc) {
-            alert('Impossible d’accepter : indiquez une localisation valide (bouton « Vérifier »).');
-            return;
+            loc = await verifierLocalisation(id);
+            if (!loc) {
+                alert('Impossible d’accepter : indiquez une localisation valide (bouton « Vérifier »).');
+                return;
+            }
+            // Plusieurs lieux possibles : l'admin doit choisir lui-même.
+            if ((candidatsParId.get(id) ?? []).length > 1) {
+                alert('Plusieurs lieux correspondent à cette recherche.\nChoisissez le bon dans la liste (et vérifiez sur la carte), puis cliquez de nouveau sur « Accepter ».');
+                return;
+            }
         }
 
         const quoi = demande.type === 'feu' ? 'ce feu' : 'ce refuge';
-        if (!confirm(`Accepter ${quoi} ?\n\nIl sera affiché sur la carte ici :\n${loc.label}\n(${loc.latitude.toFixed(4)}, ${loc.longitude.toFixed(4)})`)) {
+        if (!confirm(`Accepter ${quoi} ?\n\nIl sera affiché sur la carte ici :\n${loc.label}\n(${loc.latitude.toFixed(4)}, ${loc.longitude.toFixed(4)})\n\nC'est bien le bon endroit ?`)) {
             return;
         }
 
@@ -288,6 +362,7 @@ async function gererDemande(id, nouveauStatut, container) {
     container.querySelector(`.demande-card [data-id="${CSS.escape(id)}"]`)?.closest('.demande-card')?.remove();
     demandesParId.delete(id);
     localisations.delete(id);
+    candidatsParId.delete(id);
     if (!container.querySelector('.demande-card')) afficherMessageVide(container);
 
     alert(nouveauStatut === 'approved'
@@ -340,11 +415,22 @@ document.addEventListener('DOMContentLoaded', async () => {
         if (action) await gererDemande(id, action, container);
     });
 
-    // Si l'admin modifie le lieu, l'ancienne position n'est plus valable.
+    // L'admin choisit un autre lieu dans la liste.
+    container.addEventListener('change', (e) => {
+        if (!e.target.classList.contains('select-lieu')) return;
+        const id = e.target.dataset.id;
+        const lieu = (candidatsParId.get(id) ?? [])[Number(e.target.value)];
+        if (!lieu) return;
+        localisations.set(id, lieu);
+        afficherResume(id);
+    });
+
+    // Si l'admin modifie le texte, l'ancienne position n'est plus valable.
     container.addEventListener('input', (e) => {
-        if (!e.target.id?.startsWith('loc-')) return;
+        if (!e.target.id?.startsWith('loc-') || e.target.classList.contains('select-lieu')) return;
         const id = e.target.id.slice('loc-'.length);
         localisations.delete(id);
+        candidatsParId.delete(id);
         afficherLocalisation(id, 'Lieu modifié : cliquez sur « Vérifier ».');
     });
 });
