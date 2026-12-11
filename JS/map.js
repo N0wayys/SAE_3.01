@@ -1281,6 +1281,12 @@ map.on('locationfound', function (e) {
 
         marqueurUtilisateur.bindPopup("Vous êtes ici");
 
+        // Centre la carte sur la position de l'utilisateur avec une transition fluide
+        map.flyTo(e.latlng, 13, {
+            animate: true,
+            duration: 1.5
+        });
+
     } else {
 
         // Mise à jour de la position du marqueur existant.
