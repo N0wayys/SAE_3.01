@@ -39,7 +39,7 @@ async function rechercheBAN(texte, { communesSeulement, scoreMin }) {
         .map((f) => {
             const [longitude, latitude] = f.geometry.coordinates;
             const contexte = f.properties.context ? ` — ${f.properties.context}` : '';
-            return { latitude, longitude, commune: f.properties.city || null, label: `${f.properties.label}${contexte}` };
+            return { latitude, longitude, commune: f.properties.city || null, insee: f.properties.citycode || null, label: `${f.properties.label}${contexte}` };
         });
 }
 
@@ -66,7 +66,7 @@ const SERVICES_GEOCODAGE = [
                 const [longitude, latitude] = f.geometry.coordinates;
                 const p = f.properties;
                 const label = [p.name, p.postcode, p.county || p.state].filter(Boolean).join(', ');
-                return { latitude, longitude, commune: p.city || p.name || null, label: label || texte };
+                return { latitude, longitude, commune: p.city || p.name || null, insee: null, label: label || texte };
             });
         }
     },
@@ -82,6 +82,7 @@ const SERVICES_GEOCODAGE = [
                 latitude: Number(r.lat),
                 longitude: Number(r.lon),
                 commune: null,
+                insee: null,
                 label: String(r.display_name || texte).split(',').slice(0, 4).join(', ')
             }));
         }
@@ -335,7 +336,11 @@ function messageErreurApprobation(erreur) {
     const message = String(erreur?.message ?? erreur);
     if (/forbidden/i.test(message)) return 'Action réservée aux administrateurs.';
     if (/already_processed/.test(message)) return 'Cette demande a déjà été traitée (ou n’existe plus). Rechargez la page.';
-    if (/municipality_not_found/.test(message)) return 'Aucune commune de la base ne correspond à ce lieu. Vérifiez la localisation.';
+    if (/municipality_not_found/.test(message)) {
+        const detail = message.includes('|') ? message.slice(message.indexOf('|') + 1).trim() : '';
+        return 'Aucune commune de la base ne correspond à ce lieu.' +
+            (detail ? `\n\nDétail technique (à transmettre au développeur) :\n${detail}` : '');
+    }
     if (/invalid_coordinates/.test(message)) return 'Coordonnées invalides.';
     return 'Erreur lors de l’acceptation : ' + message;
 }
@@ -389,7 +394,8 @@ async function gererDemande(id, nouveauStatut, container) {
             p_latitude: misAJour.payload.latitude,
             p_longitude: misAJour.payload.longitude,
             p_label: misAJour.payload.locationLabel,
-            p_city: localisations.get(id)?.commune ?? null
+            p_city: localisations.get(id)?.commune ?? null,
+            p_insee: localisations.get(id)?.insee ?? null
         });
 
         if (error && (error.code === 'PGRST202' || /could not find the function/i.test(error.message))) {
