@@ -5,6 +5,27 @@ function getConnectedAccount() {
   return session ? JSON.parse(session) : null;
 }
 
+// Durée écoulée entre deux dates, formatée en français ("1 an", "3 mois", "12 jours"...)
+function formatDuration(start, end) {
+  let years = end.getFullYear() - start.getFullYear();
+  let months = end.getMonth() - start.getMonth();
+  let days = end.getDate() - start.getDate();
+
+  if (days < 0) {
+    months--;
+    days += new Date(end.getFullYear(), end.getMonth(), 0).getDate();
+  }
+  if (months < 0) {
+    years--;
+    months += 12;
+  }
+
+  if (years >= 1) return `${years} ${years > 1 ? 'ans' : 'an'}`;
+  if (months >= 1) return `${months} mois`;
+  if (days >= 1) return `${days} ${days > 1 ? 'jours' : 'jour'}`;
+  return "Aujourd'hui";
+}
+
 function redirectToAccountPage(event) {
   event.preventDefault();
   const accountPage = event.currentTarget.href.replace('NotreCompte.html', '');
@@ -238,6 +259,91 @@ document.addEventListener('DOMContentLoaded', async function() {
       }
     }
 
+    // 4b. Statistiques réelles + changement de mot de passe sur NotreCompte.html
+    if (currentPage.includes('notrecompte') && currentUser) {
+
+      // --- "Membre depuis le ..." et "Sur Refuge" (date de création du compte Supabase) ---
+      const createdAt = new Date(currentUser.created_at);
+
+      const memberSinceEl = document.getElementById('profile-member-since');
+      if (memberSinceEl) {
+        memberSinceEl.textContent = 'Membre depuis le ' + createdAt.toLocaleDateString('fr-FR', {
+          day: 'numeric', month: 'long', year: 'numeric'
+        });
+      }
+
+      const durationEl = document.getElementById('stat-duration');
+      if (durationEl) durationEl.textContent = formatDuration(createdAt, new Date());
+
+      // --- "Feux déclarés" : nombre de signalements de feu envoyés par l'utilisateur ---
+      const firesEl = document.getElementById('stat-fires');
+      if (firesEl) {
+        const { count, error } = await supabase
+          .schema('sae')
+          .from('pending_submissions')
+          .select('*', { count: 'exact', head: true })
+          .eq('user_id', currentUser.id)
+          .eq('type', 'feu');
+
+        if (error) {
+          console.error('Erreur lors du comptage des feux déclarés :', error);
+          firesEl.textContent = '–';
+        } else {
+          firesEl.textContent = count ?? 0;
+        }
+      }
+
+      // --- Changement de mot de passe ---
+      const passwordInput = document.getElementById('account-password');
+      const passwordConfirmInput = document.getElementById('account-password-confirm');
+      const btnChangePassword = document.getElementById('btn-change-password');
+      const passwordMessage = document.getElementById('password-message');
+
+      const showPasswordMessage = (text, type) => {
+        if (!passwordMessage) return;
+        passwordMessage.textContent = text;
+        passwordMessage.style.color = type === 'error' ? '#ff8a80' : type === 'success' ? '#7ddc8a' : '';
+      };
+
+      if (btnChangePassword && passwordInput) {
+        btnChangePassword.addEventListener('click', async function() {
+          const newPassword = passwordInput.value;
+          const confirmation = passwordConfirmInput ? passwordConfirmInput.value : newPassword;
+
+          if (newPassword.length < 8) {
+            showPasswordMessage('Le mot de passe doit contenir au moins 8 caractères.', 'error');
+            return;
+          }
+          if (newPassword !== confirmation) {
+            showPasswordMessage('Les deux mots de passe ne correspondent pas.', 'error');
+            return;
+          }
+
+          btnChangePassword.disabled = true;
+          showPasswordMessage('Modification en cours…', 'info');
+
+          const { error } = await supabase.auth.updateUser({ password: newPassword });
+
+          btnChangePassword.disabled = false;
+
+          if (error) {
+            console.error('Erreur changement de mot de passe :', error);
+            const messages = {
+              same_password: "Le nouveau mot de passe doit être différent de l'ancien.",
+              weak_password: 'Ce mot de passe est trop faible, essayez-en un plus complexe.',
+              reauthentication_needed: 'Par sécurité, reconnectez-vous puis réessayez.'
+            };
+            showPasswordMessage(messages[error.code] || 'Erreur : ' + error.message, 'error');
+            return;
+          }
+
+          passwordInput.value = '';
+          if (passwordConfirmInput) passwordConfirmInput.value = '';
+          showPasswordMessage('Mot de passe modifié avec succès.', 'success');
+        });
+      }
+    }
+
     // 5. Gestion de la page Signalisation.html
     if (currentPage.includes('signalisation')) {
       const authAlert = document.getElementById('auth-alert');
@@ -263,6 +369,9 @@ document.addEventListener('DOMContentLoaded', async function() {
           const description = document.getElementById('description-incident').value;
           const photoInput = document.getElementById('photo-incident');
 
+          // Ville / lieu du feu : l'administrateur le vérifie et le localise avant publication.
+          const lieuIncident = document.getElementById('lieu-incident').value.trim();
+
           let photoUrl = null;
           try {
             // S'il y a une photo, on l'uploade dans le bucket avatars (ou un autre bucket)
@@ -287,11 +396,13 @@ document.addEventListener('DOMContentLoaded', async function() {
             // Enregistrement dans la table de modération "pending_submissions"
             const { error } = await supabase.schema('sae').from('pending_submissions').insert([{
               user_id: currentUser.id,
+              created_at: new Date().toISOString(),
               type: 'feu',
               payload: {
                 typeIncident,
                 niveauUrgence,
                 description,
+                lieuIncident,
                 photoUrl
               },
               status: 'pending'
@@ -325,6 +436,11 @@ document.addEventListener('DOMContentLoaded', async function() {
           const envergureRefuge = document.getElementById('envergure-refuge').value;
           const placesRefuge = document.getElementById('places-refuge').value;
           const descriptionRefuge = document.getElementById('description-refuge').value;
+          // Équipements (cases à cocher facultatives)
+          const accessiblePmr = document.getElementById('refuge-pmr').checked;
+          const animauxAcceptes = document.getElementById('refuge-animaux').checked;
+          const sanitaires = document.getElementById('refuge-sanitaires').checked;
+          const restauration = document.getElementById('refuge-restauration').checked;
           const photoInput = document.getElementById('photo-refuge');
 
           let photoUrl = null;
@@ -349,6 +465,7 @@ document.addEventListener('DOMContentLoaded', async function() {
 
             const { error } = await supabase.schema('sae').from('pending_submissions').insert([{
               user_id: currentUser.id,
+              created_at: new Date().toISOString(),
               type: 'refuge',
               payload: {
                 nomRefuge,
@@ -356,6 +473,10 @@ document.addEventListener('DOMContentLoaded', async function() {
                 envergureRefuge,
                 placesRefuge,
                 descriptionRefuge,
+                accessiblePmr,
+                animauxAcceptes,
+                sanitaires,
+                restauration,
                 photoUrl
               },
               status: 'pending'

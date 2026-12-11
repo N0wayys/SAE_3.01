@@ -1,0 +1,34 @@
+/* ============================================================
+   Signalisation.html : cases à cocher du formulaire de refuge
+   Chargé APRÈS signialisation.css. Couleurs neutres (hérite du thème).
+   ============================================================ */
+.signalement-form-container .form-checkboxes {
+    margin: 0 0 18px;
+    padding: 12px 14px;
+    border: 1px solid rgba(128, 128, 128, 0.35);
+    border-radius: 10px;
+}
+
+.signalement-form-container .form-checkboxes legend {
+    padding: 0 6px;
+    font-weight: 700;
+}
+
+.signalement-form-container .form-checkbox {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 8px 0;
+    cursor: pointer;
+}
+
+/* annule le style "champ de formulaire" (pleine largeur, bordure...) pour les cases */
+.signalement-form-container .form-checkbox input[type="checkbox"] {
+    flex: 0 0 auto;
+    width: 18px !important;
+    height: 18px !important;
+    min-width: 18px;
+    margin: 0;
+    padding: 0 !important;
+    accent-color: #ff6b2c;
+}

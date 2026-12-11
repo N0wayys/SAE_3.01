@@ -12,6 +12,9 @@
       rel="stylesheet">
   <link rel="icon" type="image/png" href="../IMG/logo.png">
   <link rel="stylesheet" href="../CSS/styleAdmin.css">
+  <link rel="stylesheet" href="../CSS/adminExtra.css">
+  <!-- FontAwesome pour les icônes -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
 </head>
 
   <body>
@@ -29,19 +32,75 @@
       </aside>
 
       <main class="content">
-        <a class="box" href="Demandes.html">
-          <h2>Demande d'ajout</h2>
-        </a>
-        <a class="box" href="Stats.html">
-          <h2>Stats du serveur</h2>
-        </a>
-        <a class="box" href="Utilisateurs.html">
-          <h2>Nombre et liste d'utilisateurs</h2>
-        </a>
+        <div class="admin-dashboard">
+
+          <h2>Tableau de bord</h2>
+          <p class="admin-subtitle">Vue d'ensemble de Refuge : modération des demandes, activité des utilisateurs et état du serveur.</p>
+
+          <!-- Chiffres clés (remplis par admin.js) -->
+          <div class="stats-grille" aria-label="Chiffres clés">
+            <div class="stat-card">
+              <span class="stat-card-titre">Utilisateurs inscrits</span>
+              <strong class="stat-card-valeur" id="kpi-users">…</strong>
+              <span class="stat-card-detail" id="kpi-users-detail">&nbsp;</span>
+            </div>
+            <div class="stat-card">
+              <span class="stat-card-titre">Demandes en attente</span>
+              <strong class="stat-card-valeur" id="kpi-pending">…</strong>
+              <span class="stat-card-detail" id="kpi-pending-detail">&nbsp;</span>
+            </div>
+            <div class="stat-card">
+              <span class="stat-card-titre">Centres sur la carte</span>
+              <strong class="stat-card-valeur" id="kpi-shelters">…</strong>
+              <span class="stat-card-detail">&nbsp;</span>
+            </div>
+            <div class="stat-card">
+              <span class="stat-card-titre">Feux sur la carte</span>
+              <strong class="stat-card-valeur" id="kpi-fires">…</strong>
+              <span class="stat-card-detail">&nbsp;</span>
+            </div>
+          </div>
+          <p class="stats-note" id="admin-note" hidden>
+            Chiffres indisponibles : exécutez <strong>SQL/supabase_setup.sql</strong> dans Supabase pour les afficher.
+          </p>
+
+          <h3>Accès rapides</h3>
+          <div class="admin-nav-grille">
+
+            <a class="admin-nav-carte" href="Demandes.html">
+              <span class="admin-nav-icone"><i class="fa-solid fa-inbox" aria-hidden="true"></i></span>
+              <div class="admin-nav-texte">
+                <h4>Demandes d'ajout <span class="admin-badge" id="badge-demandes" hidden></span></h4>
+                <p>Vérifiez la localisation des refuges et des feux signalés, puis acceptez-les pour les publier sur la carte.</p>
+              </div>
+              <i class="fa-solid fa-arrow-right admin-nav-fleche" aria-hidden="true"></i>
+            </a>
+
+            <a class="admin-nav-carte" href="Stats.html">
+              <span class="admin-nav-icone"><i class="fa-solid fa-chart-line" aria-hidden="true"></i></span>
+              <div class="admin-nav-texte">
+                <h4>Stats du serveur <span class="admin-badge admin-badge-alerte" id="badge-stats" hidden></span></h4>
+                <p>Graphiques d'inscriptions et de demandes, quotas Supabase et fréquentation du site.</p>
+              </div>
+              <i class="fa-solid fa-arrow-right admin-nav-fleche" aria-hidden="true"></i>
+            </a>
+
+            <a class="admin-nav-carte" href="Utilisateurs.html">
+              <span class="admin-nav-icone"><i class="fa-solid fa-users" aria-hidden="true"></i></span>
+              <div class="admin-nav-texte">
+                <h4>Utilisateurs</h4>
+                <p>Nombre et liste des comptes, dernière connexion et signalements envoyés.</p>
+              </div>
+              <i class="fa-solid fa-arrow-right admin-nav-fleche" aria-hidden="true"></i>
+            </a>
+
+          </div>
+        </div>
       </main>
 
     </div>
 
   <script type="module" src="../JS/admin-auth.js"></script>
+  <script type="module" src="../JS/admin.js"></script>
   </body>
 </html>

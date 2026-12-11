@@ -1,0 +1,81 @@
+/* ============================================================
+   Favoris + recherche de centres (Map.html)
+   Chargé APRÈS map.css. Couleurs neutres : s'adapte au thème.
+   ============================================================ */
+
+/* Étoile (popup et liste de recherche) */
+.btn-favori {
+    background: none;
+    border: none;
+    padding: 0 4px;
+    margin-left: 6px;
+    font-size: 1.5rem;
+    line-height: 1;
+    color: #9aa5a0;
+    cursor: pointer;
+    vertical-align: middle;
+    transition: transform 0.15s ease, color 0.15s ease;
+}
+
+.btn-favori:hover,
+.btn-favori:focus-visible {
+    color: #f5b301;
+    transform: scale(1.2);
+}
+
+.btn-favori.actif {
+    color: #f5b301;
+}
+
+.btn-favori:focus-visible {
+    outline: 2px solid #f5b301;
+    outline-offset: 2px;
+    border-radius: 4px;
+}
+
+/* Liste de suggestions : défilement si beaucoup de résultats */
+.suggestions-villes {
+    max-height: 60vh;
+    overflow-y: auto;
+}
+
+.suggestions-titre {
+    padding: 8px 12px 4px;
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    opacity: 0.65;
+}
+
+/* Ligne "centre" : texte à gauche, étoile à droite */
+.suggestions-villes .suggestion-centre {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 10px 12px;
+    cursor: pointer;
+}
+
+.suggestions-villes .suggestion-centre:hover {
+    background: rgba(128, 128, 128, 0.2);
+}
+
+.suggestion-texte {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.suggestion-texte strong,
+.suggestion-texte span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.suggestion-texte span {
+    font-size: 0.85em;
+    opacity: 0.7;
+}

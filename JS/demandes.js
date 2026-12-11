@@ -1,135 +1,495 @@
-import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
+import { supabase, echapperHTML, urlSure, exigerAdmin, formaterDate } from './admin-common.js';
 
-const supabase = createClient('https://yozuamzdotdtggsdqycq.supabase.co', 'sb_publishable_GTvlbUaX7zWElP3Oy6vlqg_g8092Mfw')
+// Données des demandes affichées, et localisation validée pour chacune.
+const demandesParId = new Map();
+const localisations = new Map();   // id -> lieu choisi
+const candidatsParId = new Map();  // id -> lieux possibles
 
-document.addEventListener('DOMContentLoaded', async () => {
-  const container = document.getElementById('demandes-container');
+// ------------------------------------------------------------
+// Géocodage : adresse / ville  ->  liste de lieux possibles
+// Un nom comme "Beauvais" existe à plusieurs endroits : on renvoie
+// jusqu'à 5 lieux (avec département) pour que l'admin choisisse.
+// Plusieurs services sont essayés à la suite si l'un est en panne.
+// Accepte aussi directement "49.8941, 2.2958".
+// ------------------------------------------------------------
+const DELAI_MAX_MS = 8000;
 
-  // 1. Récupérer les demandes avec le statut 'pending' dans le schéma 'sae'
-  const { data: demandes, error } = await supabase
-    .schema('sae')
-    .from('pending_submissions')
-    .select('*')
-    .eq('status', 'pending')
-    .order('created_at', { ascending: false });
+async function recupererJSON(url) {
+    const controleur = new AbortController();
+    const minuteur = setTimeout(() => controleur.abort(), DELAI_MAX_MS);
+    try {
+        const reponse = await fetch(url, { signal: controleur.signal });
+        if (!reponse.ok) throw new Error(`HTTP ${reponse.status}`);
+        return await reponse.json();
+    } finally {
+        clearTimeout(minuteur);
+    }
+}
 
-  if (error) {
-    container.innerHTML = `<p style="color: red;">Erreur lors du chargement : ${error.message}</p>`;
-    return;
-  }
+// API officielle des adresses françaises (gratuite, sans clé)
+async function rechercheBAN(texte, { communesSeulement, scoreMin }) {
+    const url = new URL('https://api-adresse.data.gouv.fr/search/');
+    const parametres = { q: texte, limit: '5' };
+    if (communesSeulement) parametres.type = 'municipality';
+    url.search = new URLSearchParams(parametres);
 
-  if (!demandes || demandes.length === 0) {
-    container.innerHTML = `<p style="color: #666; font-style: italic;">Aucune demande en attente pour le moment (ou accès restreint par les politiques RLS).</p>`;
-    return;
-  }
+    const donnees = await recupererJSON(url);
+    return (donnees.features ?? [])
+        .filter((f) => (f.properties.score ?? 1) >= scoreMin)
+        .map((f) => {
+            const [longitude, latitude] = f.geometry.coordinates;
+            const contexte = f.properties.context ? ` — ${f.properties.context}` : '';
+            return { latitude, longitude, commune: f.properties.city || null, insee: f.properties.citycode || null, label: `${f.properties.label}${contexte}` };
+        });
+}
 
-  container.innerHTML = ''; // Vider le texte de chargement
+const SERVICES_GEOCODAGE = [
+    {
+        // Un simple nom (sans chiffre ni virgule) : on cherche d'abord parmi les COMMUNES,
+        // pour ne pas tomber sur un lieu-dit ou une rue du même nom.
+        nom: 'adresse.data.gouv.fr (communes)',
+        accepte: (texte) => !/[\d,]/.test(texte),
+        chercher: (texte) => rechercheBAN(texte, { communesSeulement: true, scoreMin: 0.75 })
+    },
+    {
+        nom: 'adresse.data.gouv.fr',
+        chercher: (texte) => rechercheBAN(texte, { communesSeulement: false, scoreMin: 0.5 })
+    },
+    {
+        // OpenStreetMap : utile pour des lieux qui ne sont pas des adresses (forêt, col...)
+        nom: 'Photon',
+        async chercher(texte) {
+            const url = new URL('https://photon.komoot.io/api/');
+            url.search = new URLSearchParams({ q: texte, limit: '5', lang: 'fr' });
+            const donnees = await recupererJSON(url);
+            return (donnees.features ?? []).map((f) => {
+                const [longitude, latitude] = f.geometry.coordinates;
+                const p = f.properties;
+                const label = [p.name, p.postcode, p.county || p.state].filter(Boolean).join(', ');
+                return { latitude, longitude, commune: p.city || p.name || null, insee: null, label: label || texte };
+            });
+        }
+    },
+    {
+        nom: 'Nominatim',
+        async chercher(texte) {
+            const url = new URL('https://nominatim.openstreetmap.org/search');
+            url.search = new URLSearchParams({
+                q: texte, format: 'jsonv2', limit: '5', 'accept-language': 'fr'
+            });
+            const donnees = await recupererJSON(url);
+            return (donnees ?? []).map((r) => ({
+                latitude: Number(r.lat),
+                longitude: Number(r.lon),
+                commune: null,
+                insee: null,
+                label: String(r.display_name || texte).split(',').slice(0, 4).join(', ')
+            }));
+        }
+    }
+];
 
-  // 2. Afficher chaque demande sous forme de carte
-  demandes.forEach((demande) => {
-    const card = document.createElement('div');
-    card.className = 'demande-card';
-    
+// Retourne un tableau de lieux { latitude, longitude, label } (vide si introuvable).
+async function geocoder(texte) {
+    const coordonnees = texte.match(
+        /^\s*(-?\d{1,2}(?:\.\d+)?)\s*[,;]\s*(-?\d{1,3}(?:\.\d+)?)\s*$/
+    );
+
+    if (coordonnees) {
+        const latitude = Number(coordonnees[1]);
+        const longitude = Number(coordonnees[2]);
+        if (Math.abs(latitude) <= 90 && Math.abs(longitude) <= 180) {
+            return [{ latitude, longitude, label: `${latitude}, ${longitude}` }];
+        }
+        return [];
+    }
+
+    let essayes = 0;
+    let enPanne = 0;
+
+    for (const service of SERVICES_GEOCODAGE) {
+        if (service.accepte && !service.accepte(texte)) continue;
+        essayes++;
+        try {
+            const lieux = await service.chercher(texte);
+            if (lieux.length > 0) return lieux.slice(0, 5);
+        } catch (erreur) {
+            enPanne++;
+            console.warn(`Géocodage « ${service.nom} » indisponible :`, erreur.message);
+        }
+    }
+
+    // Aucun service n'a répondu (≠ lieu introuvable)
+    if (essayes > 0 && enPanne === essayes) {
+        throw new Error(
+            'aucun service de localisation n’est joignable (réseau ou bloqueur de contenu ?). ' +
+            'Vous pouvez saisir directement « latitude, longitude ».'
+        );
+    }
+    return [];
+}
+
+function lienCarte(lieu) {
+    return `https://www.openstreetmap.org/?mlat=${lieu.latitude}&mlon=${lieu.longitude}#map=13/${lieu.latitude}/${lieu.longitude}`;
+}
+
+// Simple message (et masque le lien de contrôle + la liste des choix).
+function afficherLocalisation(id, texte, ok = true) {
+    const zone = document.getElementById(`locres-${id}`);
+    if (!zone) return;
+    zone.textContent = texte;
+    zone.dataset.etat = ok ? 'ok' : 'erreur';
+    document.getElementById(`loclien-${id}`).hidden = true;
+    document.getElementById(`loccand-${id}`).hidden = true;
+}
+
+// Texte + lien "Voir sur la carte" pour le lieu actuellement choisi.
+function afficherResume(id) {
+    const lieu = localisations.get(id);
+    const zone = document.getElementById(`locres-${id}`);
+    const lien = document.getElementById(`loclien-${id}`);
+    if (!lieu || !zone || !lien) return;
+
+    zone.textContent = `📍 ${lieu.label} (${lieu.latitude.toFixed(4)}, ${lieu.longitude.toFixed(4)})`;
+    zone.dataset.etat = 'ok';
+    lien.href = lienCarte(lieu);
+    lien.hidden = false;
+}
+
+// Résultat d'une vérification : lieu proposé + liste déroulante s'il y a plusieurs choix.
+function afficherChoix(id) {
+    afficherResume(id);
+
+    const lieux = candidatsParId.get(id) ?? [];
+    const conteneur = document.getElementById(`loccand-${id}`);
+    conteneur.innerHTML = '';
+    conteneur.hidden = lieux.length <= 1;
+    if (lieux.length <= 1) return;
+
+    const etiquette = document.createElement('label');
+    etiquette.htmlFor = `loccand-select-${id}`;
+    etiquette.textContent = `${lieux.length} lieux possibles : choisissez le bon`;
+
+    const liste = document.createElement('select');
+    liste.id = `loccand-select-${id}`;
+    liste.className = 'select-lieu';
+    liste.dataset.id = id;
+    lieux.forEach((lieu, index) => {
+        const option = document.createElement('option');
+        option.value = String(index);
+        option.textContent = lieu.label;
+        liste.appendChild(option);
+    });
+
+    conteneur.append(etiquette, liste);
+}
+
+async function verifierLocalisation(id) {
+    const champ = document.getElementById(`loc-${id}`);
+    const texte = champ.value.trim();
+    if (!texte) {
+        afficherLocalisation(id, 'Saisissez une ville, une adresse ou « latitude, longitude ».', false);
+        return null;
+    }
+
+    afficherLocalisation(id, 'Recherche en cours…');
+    try {
+        const lieux = await geocoder(texte);
+        if (lieux.length === 0) {
+            localisations.delete(id);
+            candidatsParId.delete(id);
+            afficherLocalisation(id, 'Lieu introuvable. Précisez l’adresse.', false);
+            return null;
+        }
+        candidatsParId.set(id, lieux);
+        localisations.set(id, lieux[0]);
+        afficherChoix(id);
+        return lieux[0];
+    } catch (erreur) {
+        console.error(erreur);
+        afficherLocalisation(id, 'Erreur de géocodage : ' + erreur.message, false);
+        return null;
+    }
+}
+
+// ------------------------------------------------------------
+// Affichage des demandes
+// ------------------------------------------------------------
+function construireCarte(demande) {
+    const id = String(demande.id);
+    const p = demande.payload ?? {};
     const isFeu = demande.type === 'feu';
-    const badgeClass = isFeu ? 'demande-badge-feu' : 'demande-badge-refuge';
-    const typeLabel = isFeu ? 'Alerte Feu / Incident' : 'Déclaration Refuge';
+    const champ = (v) => echapperHTML(v || 'N/A');
+    const equipements = [
+        p.accessiblePmr && 'Accessible PMR',
+        p.animauxAcceptes && 'Animaux acceptés',
+        p.sanitaires && 'Sanitaires',
+        p.restauration && 'Restauration'
+    ].filter(Boolean).join(', ') || 'Aucun indiqué';
 
-    let detailsHtml = '';
-    if (isFeu) {
-      detailsHtml = `
-        <p><strong>Type d'alerte :</strong> ${demande.payload.typeIncident || 'N/A'}</p>
-        <p><strong>Niveau d'urgence :</strong> ${demande.payload.niveauUrgence || 'N/A'}</p>
-        <p><strong>Description :</strong> ${demande.payload.description || 'N/A'}</p>
-      `;
-    } else {
-      detailsHtml = `
-        <p><strong>Nom du refuge :</strong> ${demande.payload.nomRefuge || 'N/A'}</p>
-        <p><strong>Lieu :</strong> ${demande.payload.lieuRefuge || 'N/A'}</p>
-        <p><strong>Envergure :</strong> ${demande.payload.envergureRefuge || 'N/A'}</p>
-        <p><strong>Places disponibles :</strong> ${demande.payload.placesRefuge || 'N/A'}</p>
-        <p><strong>Description :</strong> ${demande.payload.descriptionRefuge || 'N/A'}</p>
-      `;
+    const details = isFeu
+        ? `
+        <p><strong>Type d'alerte :</strong> ${champ(p.typeIncident)}</p>
+        <p><strong>Niveau d'urgence :</strong> ${champ(p.niveauUrgence)}</p>
+        <p><strong>Lieu indiqué :</strong> ${champ(p.lieuIncident)}</p>
+        <p><strong>Description :</strong> ${champ(p.description)}</p>`
+        : `
+        <p><strong>Nom du refuge :</strong> ${champ(p.nomRefuge)}</p>
+        <p><strong>Lieu :</strong> ${champ(p.lieuRefuge)}</p>
+        <p><strong>Envergure :</strong> ${champ(p.envergureRefuge)}</p>
+        <p><strong>Places disponibles :</strong> ${champ(p.placesRefuge)}</p>
+        <p><strong>Équipements :</strong> ${champ(equipements)}</p>
+        <p><strong>Description :</strong> ${champ(p.descriptionRefuge)}</p>`;
+
+    const photo = urlSure(p.photoUrl);
+    const photoHtml = photo
+        ? `<div class="demande-photo"><img src="${echapperHTML(photo)}" alt="Photo justificative"></div>`
+        : '';
+
+    // Lieu proposé par défaut + position éventuellement transmise (GPS du signalement)
+    const lieuInitial = isFeu ? (p.lieuIncident || '') : (p.lieuRefuge || '');
+    const latitude = Number(p.latitude);
+    const longitude = Number(p.longitude);
+    let infoLoc = 'Cliquez sur « Vérifier » pour localiser la demande.';
+
+    if (p.latitude != null && Number.isFinite(latitude) && Number.isFinite(longitude)) {
+        localisations.set(id, {
+            latitude, longitude,
+            label: p.locationLabel || lieuInitial || 'Position transmise avec le signalement'
+        });
+        infoLoc = `📍 Position transmise : ${latitude.toFixed(4)}, ${longitude.toFixed(4)}`;
     }
 
-    let photoHtml = '';
-    if (demande.payload.photoUrl) {
-      photoHtml = `<div class="demande-photo"><img src="${demande.payload.photoUrl}" alt="Photo justificative"></div>`;
-    }
-
-    card.innerHTML = `
+    const carte = document.createElement('div');
+    carte.className = 'demande-card';
+    carte.innerHTML = `
       <div class="demande-header">
-        <span class="${badgeClass}">${typeLabel}</span>
-        <span class="demande-date">Soumis le : ${new Date(demande.created_at).toLocaleString()}</span>
+        <span class="${isFeu ? 'demande-badge-feu' : 'demande-badge-refuge'}">
+          ${isFeu ? 'Alerte Feu / Incident' : 'Déclaration Refuge'}
+        </span>
+        <span class="demande-date">Soumis le : ${echapperHTML(formaterDate(demande.created_at, true))}</span>
       </div>
       <div style="margin-top: 5px;">
-        ${detailsHtml}
+        ${details}
         ${photoHtml}
       </div>
+
+      <div class="demande-localisation">
+        <label for="loc-${echapperHTML(id)}">Localisation sur la carte</label>
+        <div class="demande-localisation-ligne">
+          <input type="text" id="loc-${echapperHTML(id)}" value="${echapperHTML(lieuInitial)}"
+                 placeholder="Adresse, ville ou « latitude, longitude »" autocomplete="off">
+          <button type="button" class="btn-verifier-lieu" data-id="${echapperHTML(id)}">
+            <i class="fa-solid fa-location-dot"></i> Vérifier
+          </button>
+        </div>
+        <p class="demande-localisation-resultat" id="locres-${echapperHTML(id)}"
+           aria-live="polite" data-etat="ok">${echapperHTML(infoLoc)}</p>
+        <a class="demande-localisation-lien" id="loclien-${echapperHTML(id)}" href="#"
+           target="_blank" rel="noopener noreferrer" hidden>Voir sur la carte ↗</a>
+        <div class="demande-candidats" id="loccand-${echapperHTML(id)}" hidden></div>
+      </div>
+
       <div class="demande-actions">
-        <button class="btn-accept" data-id="${demande.id}" data-action="approved">
+        <button class="btn-accept" data-id="${echapperHTML(id)}" data-action="approved">
           <i class="fa-solid fa-check"></i> Accepter
         </button>
-        <button class="btn-reject" data-id="${demande.id}" data-action="rejected">
+        <button class="btn-reject" data-id="${echapperHTML(id)}" data-action="rejected">
           <i class="fa-solid fa-xmark"></i> Refuser
         </button>
-      </div>
-    `;
+      </div>`;
+    return carte;
+}
 
-    container.appendChild(card);
-  });
+function afficherMessageVide(container) {
+    container.innerHTML = `<p style="color: #666; font-style: italic;">Aucune demande en attente pour le moment.</p>`;
+}
 
-  // Gestion des clics sur les boutons Accepter/Refuser
-  container.addEventListener('click', async (e) => {
-    const btn = e.target.closest('button');
-    if (!btn) return;
-
-    const id = btn.getAttribute('data-id');
-    const action = btn.getAttribute('data-action');
-    if (!id || !action) return;
-
-    await gererDemande(id, action);
-  });
-});
-
-// 3. Fonction pour Accepter ou Refuser une demande
-
-async function gererDemande(id, nouveauStatut) {
-
-    const actionTexte =
-        nouveauStatut === 'approved' ? 'accepter' : 'refuser';
-
-    if (!confirm(`Voulez-vous vraiment ${actionTexte} cette demande ?`)) {
-        return;
-    }
-
+// ------------------------------------------------------------
+// Accepter / refuser
+// ------------------------------------------------------------
+// Mise à jour simple du statut (refus, ou ancien mode d'acceptation). Retourne true si réussi.
+async function mettreAJourStatut(demande, misAJour) {
     const { data, error } = await supabase
         .schema('sae')
         .from('pending_submissions')
-        .update({ status: nouveauStatut })
-        .eq('id', id)
+        .update(misAJour)
+        .eq('id', demande.id)
         .eq('status', 'pending')
         .select();
 
     if (error) {
-        alert("Erreur lors de la mise à jour : " + error.message);
+        alert('Erreur lors de la mise à jour : ' + error.message);
         console.error(error);
-        return;
+        return false;
     }
 
     // Vérifier qu'une ligne a réellement été modifiée.
     if (!data || data.length === 0) {
-        alert(
-            "Aucune demande n'a été modifiée. Vérifiez les permissions RLS et le statut actuel."
-        );
-        console.warn("Aucune ligne modifiée pour la demande :", id);
+        alert("Aucune demande n'a été modifiée. Vérifiez les permissions RLS et le statut actuel.");
+        return false;
+    }
+    return true;
+}
+
+function messageErreurApprobation(erreur) {
+    const message = String(erreur?.message ?? erreur);
+    if (/forbidden/i.test(message)) return 'Action réservée aux administrateurs.';
+    if (/already_processed/.test(message)) return 'Cette demande a déjà été traitée (ou n’existe plus). Rechargez la page.';
+    if (/municipality_not_found/.test(message)) {
+        const detail = message.includes('|') ? message.slice(message.indexOf('|') + 1).trim() : '';
+        return 'Aucune commune de la base ne correspond à ce lieu.' +
+            (detail ? `\n\nDétail technique (à transmettre au développeur) :\n${detail}` : '');
+    }
+    if (/invalid_coordinates/.test(message)) return 'Coordonnées invalides.';
+    return 'Erreur lors de l’acceptation : ' + message;
+}
+
+async function gererDemande(id, nouveauStatut, container) {
+    const demande = demandesParId.get(id);
+    if (!demande) return;
+
+    const misAJour = { status: nouveauStatut };
+
+    if (nouveauStatut === 'approved') {
+        // Il faut une position pour pouvoir afficher la demande sur la carte.
+        let loc = localisations.get(id);
+        if (!loc) {
+            loc = await verifierLocalisation(id);
+            if (!loc) {
+                alert('Impossible d’accepter : indiquez une localisation valide (bouton « Vérifier »).');
+                return;
+            }
+            // Plusieurs lieux possibles : l'admin doit choisir lui-même.
+            if ((candidatsParId.get(id) ?? []).length > 1) {
+                alert('Plusieurs lieux correspondent à cette recherche.\nChoisissez le bon dans la liste (et vérifiez sur la carte), puis cliquez de nouveau sur « Accepter ».');
+                return;
+            }
+        }
+
+        const quoi = demande.type === 'feu' ? 'ce feu' : 'ce refuge';
+        if (!confirm(`Accepter ${quoi} ?\n\nIl sera affiché sur la carte ici :\n${loc.label}\n(${loc.latitude.toFixed(4)}, ${loc.longitude.toFixed(4)})\n\nC'est bien le bon endroit ?`)) {
+            return;
+        }
+
+        // Les coordonnées sont enregistrées dans la demande, la carte les lit de là.
+        misAJour.payload = {
+            ...demande.payload,
+            latitude: loc.latitude,
+            longitude: loc.longitude,
+            locationLabel: loc.label,
+            approvedAt: new Date().toISOString()
+        };
+    } else if (!confirm('Voulez-vous vraiment refuser cette demande ?')) {
         return;
     }
 
-    alert(
-        `La demande a été ${nouveauStatut === 'approved'
-            ? 'acceptée avec succès !'
-            : 'refusée avec succès !'}`
-    );
+    let publication = null;   // ce qui a été créé dans shelters / fires
 
-    window.location.reload();
+    if (nouveauStatut === 'approved') {
+        // Copie la demande dans shelters (refuge) ou fires (feu) ET la passe en "approved",
+        // en une seule opération : tout réussit ou rien n'est modifié.
+        const { data, error } = await supabase.schema('sae').rpc('approve_submission', {
+            p_submission_id: String(demande.id),
+            p_latitude: misAJour.payload.latitude,
+            p_longitude: misAJour.payload.longitude,
+            p_label: misAJour.payload.locationLabel,
+            p_city: localisations.get(id)?.commune ?? null,
+            p_insee: localisations.get(id)?.insee ?? null
+        });
+
+        if (error && (error.code === 'PGRST202' || /could not find the function/i.test(error.message))) {
+            // Le SQL n'est pas encore installé : ancien mode (la carte lit la demande validée).
+            if (!(await mettreAJourStatut(demande, misAJour))) return;
+            publication = { kind: 'simple' };
+        } else if (error) {
+            console.error(error);
+            alert(messageErreurApprobation(error));
+            return;
+        } else {
+            publication = data;
+        }
+    } else if (!(await mettreAJourStatut(demande, misAJour))) {
+        return;
+    }
+
+    // On retire la carte sans recharger la page.
+    container.querySelector(`.demande-card [data-id="${CSS.escape(id)}"]`)?.closest('.demande-card')?.remove();
+    demandesParId.delete(id);
+    localisations.delete(id);
+    candidatsParId.delete(id);
+    if (!container.querySelector('.demande-card')) afficherMessageVide(container);
+
+    if (nouveauStatut !== 'approved') {
+        alert('Demande refusée.');
+    } else if (publication?.kind === 'simple') {
+        alert('Demande acceptée en mode simple (affichée sur la carte, mais pas copiée dans les tables shelters / fires).\nPour la copie complète, exécutez SQL/supabase_setup.sql dans Supabase.');
+    } else {
+        alert(`Demande acceptée : ${publication?.kind === 'fire' ? 'le feu' : 'le refuge'} a été ajouté à la base et apparaît sur la carte.`);
+    }
 }
+
+// ------------------------------------------------------------
+// Démarrage
+// ------------------------------------------------------------
+document.addEventListener('DOMContentLoaded', async () => {
+    const container = document.getElementById('demandes-container');
+
+    if (!(await exigerAdmin())) return;
+
+    const { data: demandes, error } = await supabase
+        .schema('sae')
+        .from('pending_submissions')
+        .select('*')
+        .eq('status', 'pending')
+        .order('created_at', { ascending: false });
+
+    if (error) {
+        container.innerHTML = `<p style="color: red;">Erreur lors du chargement : ${echapperHTML(error.message)}</p>`;
+        return;
+    }
+
+    if (!demandes || demandes.length === 0) {
+        afficherMessageVide(container);
+        return;
+    }
+
+    container.innerHTML = '';
+    demandes.forEach((demande) => {
+        demandesParId.set(String(demande.id), demande);
+        container.appendChild(construireCarte(demande));
+    });
+
+    container.addEventListener('click', async (e) => {
+        const bouton = e.target.closest('button');
+        if (!bouton) return;
+        const id = bouton.getAttribute('data-id');
+        if (!id) return;
+
+        if (bouton.classList.contains('btn-verifier-lieu')) {
+            await verifierLocalisation(id);
+            return;
+        }
+        const action = bouton.getAttribute('data-action');
+        if (action) await gererDemande(id, action, container);
+    });
+
+    // L'admin choisit un autre lieu dans la liste.
+    container.addEventListener('change', (e) => {
+        if (!e.target.classList.contains('select-lieu')) return;
+        const id = e.target.dataset.id;
+        const lieu = (candidatsParId.get(id) ?? [])[Number(e.target.value)];
+        if (!lieu) return;
+        localisations.set(id, lieu);
+        afficherResume(id);
+    });
+
+    // Si l'admin modifie le texte, l'ancienne position n'est plus valable.
+    container.addEventListener('input', (e) => {
+        if (!e.target.id?.startsWith('loc-') || e.target.classList.contains('select-lieu')) return;
+        const id = e.target.id.slice('loc-'.length);
+        localisations.delete(id);
+        candidatsParId.delete(id);
+        afficherLocalisation(id, 'Lieu modifié : cliquez sur « Vérifier ».');
+    });
+});

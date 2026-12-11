@@ -13,6 +13,7 @@
     <!-- Styles globaux et spécifiques -->
     <link rel="stylesheet" href="../CSS/shared.css">
     <link rel="stylesheet" href="../CSS/signialisation.css">
+    <link rel="stylesheet" href="../CSS/signalisationExtra.css">
     <!-- Icônes -->
     <link rel="icon" type="image/png" href="../IMG/logo.png">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
@@ -82,6 +83,11 @@
             </div>
 
             <div class="form-group">
+                <label for="lieu-incident">Ville / lieu du feu</label>
+                <input type="text" id="lieu-incident" placeholder="Ex : Amiens, forêt de Compiègne, Beauvais..." autocomplete="off" required>
+            </div>
+
+            <div class="form-group">
                 <label for="description-incident">Description et repères</label>
                 <textarea id="description-incident" rows="4" placeholder="Décrivez l'emplacement précis, les environs..." required></textarea>
             </div>
@@ -106,8 +112,8 @@
             </div>
 
             <div class="form-group">
-                <label for="lieu-refuge">Lieu / Localisation</label>
-                <input type="text" id="lieu-refuge" placeholder="Coordonnées GPS ou description du lieu" required>
+                <label for="lieu-refuge">Ville / adresse du refuge</label>
+                <input type="text" id="lieu-refuge" placeholder="Ex : Beauvais, 12 rue des Bois (ou coordonnées GPS)" autocomplete="off" required>
             </div>
 
             <div class="form-row">
@@ -120,6 +126,22 @@
                     <input type="number" id="places-refuge" placeholder="Ex: 10" min="1" required>
                 </div>
             </div>
+
+            <fieldset class="form-checkboxes">
+                <legend>Équipements disponibles (cochez ce qui existe)</legend>
+                <label class="form-checkbox" for="refuge-pmr">
+                    <input type="checkbox" id="refuge-pmr"> Accessible aux personnes à mobilité réduite
+                </label>
+                <label class="form-checkbox" for="refuge-animaux">
+                    <input type="checkbox" id="refuge-animaux"> Animaux acceptés
+                </label>
+                <label class="form-checkbox" for="refuge-sanitaires">
+                    <input type="checkbox" id="refuge-sanitaires"> Sanitaires
+                </label>
+                <label class="form-checkbox" for="refuge-restauration">
+                    <input type="checkbox" id="refuge-restauration"> Restauration / eau potable
+                </label>
+            </fieldset>
 
             <div class="form-group">
                 <label for="description-refuge">Description / Équipements</label>
