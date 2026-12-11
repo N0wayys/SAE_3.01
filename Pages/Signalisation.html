@@ -13,6 +13,7 @@
     <!-- Styles globaux et spécifiques -->
     <link rel="stylesheet" href="../CSS/shared.css">
     <link rel="stylesheet" href="../CSS/signialisation.css">
+    <link rel="stylesheet" href="../CSS/signalisationExtra.css">
     <!-- Icônes -->
     <link rel="icon" type="image/png" href="../IMG/logo.png">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
@@ -125,6 +126,22 @@
                     <input type="number" id="places-refuge" placeholder="Ex: 10" min="1" required>
                 </div>
             </div>
+
+            <fieldset class="form-checkboxes">
+                <legend>Équipements disponibles (cochez ce qui existe)</legend>
+                <label class="form-checkbox" for="refuge-pmr">
+                    <input type="checkbox" id="refuge-pmr"> Accessible aux personnes à mobilité réduite
+                </label>
+                <label class="form-checkbox" for="refuge-animaux">
+                    <input type="checkbox" id="refuge-animaux"> Animaux acceptés
+                </label>
+                <label class="form-checkbox" for="refuge-sanitaires">
+                    <input type="checkbox" id="refuge-sanitaires"> Sanitaires
+                </label>
+                <label class="form-checkbox" for="refuge-restauration">
+                    <input type="checkbox" id="refuge-restauration"> Restauration / eau potable
+                </label>
+            </fieldset>
 
             <div class="form-group">
                 <label for="description-refuge">Description / Équipements</label>

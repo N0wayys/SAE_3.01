@@ -436,6 +436,11 @@ document.addEventListener('DOMContentLoaded', async function() {
           const envergureRefuge = document.getElementById('envergure-refuge').value;
           const placesRefuge = document.getElementById('places-refuge').value;
           const descriptionRefuge = document.getElementById('description-refuge').value;
+          // Équipements (cases à cocher facultatives)
+          const accessiblePmr = document.getElementById('refuge-pmr').checked;
+          const animauxAcceptes = document.getElementById('refuge-animaux').checked;
+          const sanitaires = document.getElementById('refuge-sanitaires').checked;
+          const restauration = document.getElementById('refuge-restauration').checked;
           const photoInput = document.getElementById('photo-refuge');
 
           let photoUrl = null;
@@ -468,6 +473,10 @@ document.addEventListener('DOMContentLoaded', async function() {
                 envergureRefuge,
                 placesRefuge,
                 descriptionRefuge,
+                accessiblePmr,
+                animauxAcceptes,
+                sanitaires,
+                restauration,
                 photoUrl
               },
               status: 'pending'

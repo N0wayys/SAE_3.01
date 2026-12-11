@@ -39,7 +39,7 @@ async function rechercheBAN(texte, { communesSeulement, scoreMin }) {
         .map((f) => {
             const [longitude, latitude] = f.geometry.coordinates;
             const contexte = f.properties.context ? ` — ${f.properties.context}` : '';
-            return { latitude, longitude, label: `${f.properties.label}${contexte}` };
+            return { latitude, longitude, commune: f.properties.city || null, label: `${f.properties.label}${contexte}` };
         });
 }
 
@@ -66,7 +66,7 @@ const SERVICES_GEOCODAGE = [
                 const [longitude, latitude] = f.geometry.coordinates;
                 const p = f.properties;
                 const label = [p.name, p.postcode, p.county || p.state].filter(Boolean).join(', ');
-                return { latitude, longitude, label: label || texte };
+                return { latitude, longitude, commune: p.city || p.name || null, label: label || texte };
             });
         }
     },
@@ -81,6 +81,7 @@ const SERVICES_GEOCODAGE = [
             return (donnees ?? []).map((r) => ({
                 latitude: Number(r.lat),
                 longitude: Number(r.lon),
+                commune: null,
                 label: String(r.display_name || texte).split(',').slice(0, 4).join(', ')
             }));
         }
@@ -218,6 +219,12 @@ function construireCarte(demande) {
     const p = demande.payload ?? {};
     const isFeu = demande.type === 'feu';
     const champ = (v) => echapperHTML(v || 'N/A');
+    const equipements = [
+        p.accessiblePmr && 'Accessible PMR',
+        p.animauxAcceptes && 'Animaux acceptés',
+        p.sanitaires && 'Sanitaires',
+        p.restauration && 'Restauration'
+    ].filter(Boolean).join(', ') || 'Aucun indiqué';
 
     const details = isFeu
         ? `
@@ -230,6 +237,7 @@ function construireCarte(demande) {
         <p><strong>Lieu :</strong> ${champ(p.lieuRefuge)}</p>
         <p><strong>Envergure :</strong> ${champ(p.envergureRefuge)}</p>
         <p><strong>Places disponibles :</strong> ${champ(p.placesRefuge)}</p>
+        <p><strong>Équipements :</strong> ${champ(equipements)}</p>
         <p><strong>Description :</strong> ${champ(p.descriptionRefuge)}</p>`;
 
     const photo = urlSure(p.photoUrl);
@@ -299,6 +307,39 @@ function afficherMessageVide(container) {
 // ------------------------------------------------------------
 // Accepter / refuser
 // ------------------------------------------------------------
+// Mise à jour simple du statut (refus, ou ancien mode d'acceptation). Retourne true si réussi.
+async function mettreAJourStatut(demande, misAJour) {
+    const { data, error } = await supabase
+        .schema('sae')
+        .from('pending_submissions')
+        .update(misAJour)
+        .eq('id', demande.id)
+        .eq('status', 'pending')
+        .select();
+
+    if (error) {
+        alert('Erreur lors de la mise à jour : ' + error.message);
+        console.error(error);
+        return false;
+    }
+
+    // Vérifier qu'une ligne a réellement été modifiée.
+    if (!data || data.length === 0) {
+        alert("Aucune demande n'a été modifiée. Vérifiez les permissions RLS et le statut actuel.");
+        return false;
+    }
+    return true;
+}
+
+function messageErreurApprobation(erreur) {
+    const message = String(erreur?.message ?? erreur);
+    if (/forbidden/i.test(message)) return 'Action réservée aux administrateurs.';
+    if (/already_processed/.test(message)) return 'Cette demande a déjà été traitée (ou n’existe plus). Rechargez la page.';
+    if (/municipality_not_found/.test(message)) return 'Aucune commune de la base ne correspond à ce lieu. Vérifiez la localisation.';
+    if (/invalid_coordinates/.test(message)) return 'Coordonnées invalides.';
+    return 'Erreur lors de l’acceptation : ' + message;
+}
+
 async function gererDemande(id, nouveauStatut, container) {
     const demande = demandesParId.get(id);
     if (!demande) return;
@@ -338,23 +379,31 @@ async function gererDemande(id, nouveauStatut, container) {
         return;
     }
 
-    const { data, error } = await supabase
-        .schema('sae')
-        .from('pending_submissions')
-        .update(misAJour)
-        .eq('id', demande.id)
-        .eq('status', 'pending')
-        .select();
+    let publication = null;   // ce qui a été créé dans shelters / fires
 
-    if (error) {
-        alert('Erreur lors de la mise à jour : ' + error.message);
-        console.error(error);
-        return;
-    }
+    if (nouveauStatut === 'approved') {
+        // Copie la demande dans shelters (refuge) ou fires (feu) ET la passe en "approved",
+        // en une seule opération : tout réussit ou rien n'est modifié.
+        const { data, error } = await supabase.schema('sae').rpc('approve_submission', {
+            p_submission_id: String(demande.id),
+            p_latitude: misAJour.payload.latitude,
+            p_longitude: misAJour.payload.longitude,
+            p_label: misAJour.payload.locationLabel,
+            p_city: localisations.get(id)?.commune ?? null
+        });
 
-    // Vérifier qu'une ligne a réellement été modifiée.
-    if (!data || data.length === 0) {
-        alert("Aucune demande n'a été modifiée. Vérifiez les permissions RLS et le statut actuel.");
+        if (error && (error.code === 'PGRST202' || /could not find the function/i.test(error.message))) {
+            // Le SQL n'est pas encore installé : ancien mode (la carte lit la demande validée).
+            if (!(await mettreAJourStatut(demande, misAJour))) return;
+            publication = { kind: 'simple' };
+        } else if (error) {
+            console.error(error);
+            alert(messageErreurApprobation(error));
+            return;
+        } else {
+            publication = data;
+        }
+    } else if (!(await mettreAJourStatut(demande, misAJour))) {
         return;
     }
 
@@ -365,9 +414,13 @@ async function gererDemande(id, nouveauStatut, container) {
     candidatsParId.delete(id);
     if (!container.querySelector('.demande-card')) afficherMessageVide(container);
 
-    alert(nouveauStatut === 'approved'
-        ? 'Demande acceptée : elle apparaît maintenant sur la carte.'
-        : 'Demande refusée.');
+    if (nouveauStatut !== 'approved') {
+        alert('Demande refusée.');
+    } else if (publication?.kind === 'simple') {
+        alert('Demande acceptée en mode simple (affichée sur la carte, mais pas copiée dans les tables shelters / fires).\nPour la copie complète, exécutez SQL/supabase_setup.sql dans Supabase.');
+    } else {
+        alert(`Demande acceptée : ${publication?.kind === 'fire' ? 'le feu' : 'le refuge'} a été ajouté à la base et apparaît sur la carte.`);
+    }
 }
 
 // ------------------------------------------------------------
