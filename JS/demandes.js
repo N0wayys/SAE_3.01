@@ -26,6 +26,34 @@ async function recupererJSON(url) {
     }
 }
 
+// "80, Somme, Hauts-de-France"  ->  "Somme"
+function departementDepuisContexte(contexte) {
+    const parties = String(contexte ?? '').split(',').map((p) => p.trim());
+    return parties[1] || null;
+}
+
+// À partir de coordonnées, retrouve la commune / le département / le code postal
+// (API officielle française). Sans réponse : on renvoie le lieu tel quel.
+async function completerParGeocodageInverse(lieu) {
+    try {
+        const url = new URL('https://api-adresse.data.gouv.fr/reverse/');
+        url.search = new URLSearchParams({ lon: lieu.longitude, lat: lieu.latitude });
+        const f = (await recupererJSON(url)).features?.[0];
+        if (f) {
+            return {
+                ...lieu,
+                commune: f.properties.city || null,
+                departement: departementDepuisContexte(f.properties.context),
+                codePostal: f.properties.postcode || null,
+                label: `${f.properties.label} — ${f.properties.context}`
+            };
+        }
+    } catch (erreur) {
+        console.warn('Géocodage inverse indisponible :', erreur.message);
+    }
+    return lieu;
+}
+
 // API officielle des adresses françaises (gratuite, sans clé)
 async function rechercheBAN(texte, { communesSeulement, scoreMin }) {
     const url = new URL('https://api-adresse.data.gouv.fr/search/');
@@ -39,7 +67,13 @@ async function rechercheBAN(texte, { communesSeulement, scoreMin }) {
         .map((f) => {
             const [longitude, latitude] = f.geometry.coordinates;
             const contexte = f.properties.context ? ` — ${f.properties.context}` : '';
-            return { latitude, longitude, commune: f.properties.city || null, insee: f.properties.citycode || null, label: `${f.properties.label}${contexte}` };
+            return {
+                latitude, longitude,
+                commune: f.properties.city || null,
+                departement: departementDepuisContexte(f.properties.context),
+                codePostal: f.properties.postcode || null,
+                label: `${f.properties.label}${contexte}`
+            };
         });
 }
 
@@ -66,7 +100,15 @@ const SERVICES_GEOCODAGE = [
                 const [longitude, latitude] = f.geometry.coordinates;
                 const p = f.properties;
                 const label = [p.name, p.postcode, p.county || p.state].filter(Boolean).join(', ');
-                return { latitude, longitude, commune: p.city || p.name || null, insee: null, label: label || texte };
+                const enFrance = p.countrycode === 'FR';
+                const estUneCommune = ['city', 'town', 'village', 'municipality'].includes(p.type);
+                return {
+                    latitude, longitude,
+                    commune: enFrance ? (p.city || (estUneCommune ? p.name : null) || null) : null,
+                    departement: enFrance ? (p.county || null) : null,
+                    codePostal: p.postcode || null,
+                    label: label || texte
+                };
             });
         }
     },
@@ -75,16 +117,21 @@ const SERVICES_GEOCODAGE = [
         async chercher(texte) {
             const url = new URL('https://nominatim.openstreetmap.org/search');
             url.search = new URLSearchParams({
-                q: texte, format: 'jsonv2', limit: '5', 'accept-language': 'fr'
+                q: texte, format: 'jsonv2', limit: '5', 'accept-language': 'fr', addressdetails: '1'
             });
             const donnees = await recupererJSON(url);
-            return (donnees ?? []).map((r) => ({
-                latitude: Number(r.lat),
-                longitude: Number(r.lon),
-                commune: null,
-                insee: null,
-                label: String(r.display_name || texte).split(',').slice(0, 4).join(', ')
-            }));
+            return (donnees ?? []).map((r) => {
+                const a = r.address ?? {};
+                const enFrance = a.country_code === 'fr';
+                return {
+                    latitude: Number(r.lat),
+                    longitude: Number(r.lon),
+                    commune: enFrance ? (a.city || a.town || a.village || a.municipality || null) : null,
+                    departement: enFrance ? (a.county || null) : null,
+                    codePostal: a.postcode || null,
+                    label: String(r.display_name || texte).split(',').slice(0, 4).join(', ')
+                };
+            });
         }
     }
 ];
@@ -99,7 +146,7 @@ async function geocoder(texte) {
         const latitude = Number(coordonnees[1]);
         const longitude = Number(coordonnees[2]);
         if (Math.abs(latitude) <= 90 && Math.abs(longitude) <= 180) {
-            return [{ latitude, longitude, label: `${latitude}, ${longitude}` }];
+            return [await completerParGeocodageInverse({ latitude, longitude, label: `${latitude}, ${longitude}` })];
         }
         return [];
     }
@@ -338,7 +385,10 @@ function messageErreurApprobation(erreur) {
     if (/already_processed/.test(message)) return 'Cette demande a déjà été traitée (ou n’existe plus). Rechargez la page.';
     if (/municipality_not_found/.test(message)) {
         const detail = message.includes('|') ? message.slice(message.indexOf('|') + 1).trim() : '';
-        return 'Aucune commune de la base ne correspond à ce lieu.' +
+        if (/aucune commune fournie/.test(message)) {
+            return 'Impossible de savoir dans quelle commune se trouve ce lieu.\nSaisissez une ville (ou une adresse) puis cliquez sur « Vérifier ».';
+        }
+        return 'Impossible d’associer ce lieu à une commune.' +
             (detail ? `\n\nDétail technique (à transmettre au développeur) :\n${detail}` : '');
     }
     if (/invalid_coordinates/.test(message)) return 'Coordonnées invalides.';
@@ -350,6 +400,7 @@ async function gererDemande(id, nouveauStatut, container) {
     if (!demande) return;
 
     const misAJour = { status: nouveauStatut };
+    let lieuAccepte = null;
 
     if (nouveauStatut === 'approved') {
         // Il faut une position pour pouvoir afficher la demande sur la carte.
@@ -366,6 +417,13 @@ async function gererDemande(id, nouveauStatut, container) {
                 return;
             }
         }
+
+        // Position connue mais commune inconnue (ex : ancienne demande avec coordonnées) : on la retrouve.
+        if (!loc.commune) {
+            loc = await completerParGeocodageInverse({ ...loc });
+            localisations.set(id, loc);
+        }
+        lieuAccepte = loc;
 
         const quoi = demande.type === 'feu' ? 'ce feu' : 'ce refuge';
         if (!confirm(`Accepter ${quoi} ?\n\nIl sera affiché sur la carte ici :\n${loc.label}\n(${loc.latitude.toFixed(4)}, ${loc.longitude.toFixed(4)})\n\nC'est bien le bon endroit ?`)) {
@@ -394,8 +452,9 @@ async function gererDemande(id, nouveauStatut, container) {
             p_latitude: misAJour.payload.latitude,
             p_longitude: misAJour.payload.longitude,
             p_label: misAJour.payload.locationLabel,
-            p_city: localisations.get(id)?.commune ?? null,
-            p_insee: localisations.get(id)?.insee ?? null
+            p_city: lieuAccepte?.commune ?? null,
+            p_department: lieuAccepte?.departement ?? null,
+            p_postcode: lieuAccepte?.codePostal ?? null
         });
 
         if (error && (error.code === 'PGRST202' || /could not find the function/i.test(error.message))) {
@@ -425,7 +484,12 @@ async function gererDemande(id, nouveauStatut, container) {
     } else if (publication?.kind === 'simple') {
         alert('Demande acceptée en mode simple (affichée sur la carte, mais pas copiée dans les tables shelters / fires).\nPour la copie complète, exécutez SQL/supabase_setup.sql dans Supabase.');
     } else {
-        alert(`Demande acceptée : ${publication?.kind === 'fire' ? 'le feu' : 'le refuge'} a été ajouté à la base et apparaît sur la carte.`);
+        let message = `Demande acceptée : ${publication?.kind === 'fire' ? 'le feu' : 'le refuge'} a été ajouté à la base et apparaît sur la carte.`;
+        if (publication?.municipality_created) {
+            message += `\n\nLa commune « ${lieuAccepte?.commune} » n’existait pas dans la base : elle a été ajoutée`;
+            message += publication.department_created ? ` (ainsi que le département « ${lieuAccepte?.departement} »).` : '.';
+        }
+        alert(message);
     }
 }
 
